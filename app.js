@@ -425,6 +425,50 @@ function renderAboutExtras(){
   if (SITE.articles) $('#articleList').innerHTML = SITE.articles.items.slice(0, SITE.articles.limit || 99).map((a, k) =>
     `<a class="article" href="${a.link}" data-reveal style="--d:${(k * 0.05).toFixed(2)}s"><span class="article-source">${T(a.source)}</span><span class="article-title">${T(a.title)}</span><span class="go">${ARROW}</span></a>`).join('');
   if (SITE.podcast && SITE.podcast.links) $('#podLinks').innerHTML = SITE.podcast.links.map(l => `<a class="link" href="${l.link}">${T(l.text)}</a>`).join('');
+  renderPodcastExtras();
+}
+
+/* подкаст на «Обо мне»: под плеером бегущая строка гостей (студии и агентства, логотип или название)
+   и кнопки «где смотреть»; элементы создаются здесь — разметку блока на Тильде менять не нужно */
+function renderPodcastExtras(){
+  const P = SITE.podcast, player = document.getElementById('podPlayer'), links = document.getElementById('podLinks');
+  if (!P || !player || !links || !document.querySelector('.comm')) return;
+  // вместо плеера — слайд-шоу из обложек выпусков (просьба 03.12): обложки сменяются сами каждые 2,4 с, нажатие открывает выпуск на VK Видео
+  if (P.episodes && P.episodes.some(ep => !ep.noSlide) && !document.getElementById('podSlides')) {
+    player.hidden = true;
+    const box = document.createElement('div');
+    box.id = 'podSlides'; box.className = 'pod-slides';
+    const first = P.slideFirst || [], rank = ep => { const i = first.indexOf(ep.id); return i < 0 ? first.length : i; };
+    const eps = P.episodes.filter(ep => !ep.noSlide)   // noSlide — обложка не идет в слайд-шоу
+      .map((ep, k) => [ep, k]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);   // slideFirst — сначала эти выпуски
+    box.innerHTML = `<div class="pod-slides-frame">${eps.map((ep, k) =>
+      `<a class="pod-slide${k ? '' : ' on'}" href="https://vkvideo.ru/video${P.owner}_${ep.id}" target="_blank" rel="noopener" aria-label="${uesc(pick(ep.title))}"><img src="${ep.cover}" alt="" loading="${k ? 'lazy' : 'eager'}"></a>`).join('')}</div>`;   // без кружков-переключателей (просьба 03.12)
+    player.after(box);
+    const slides = [...box.querySelectorAll('.pod-slide')];
+    let cur = 0, timer = 0, seen = false;
+    const go = k => { cur = (k + slides.length) % slides.length; slides.forEach((s, i) => s.classList.toggle('on', i === cur)); };
+    const run = () => { clearInterval(timer); if (seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => go(cur + 1), 2400); };
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }).observe(box);
+  }
+  if (P.guests && P.guests.length) {
+    let box = document.getElementById('podGuests');
+    if (!box) { box = document.createElement('div'); box.id = 'podGuests'; box.className = 'pod-guests'; (document.getElementById('podSlides') || player).after(box); }
+    const set = P.guests.map(g => g.logo
+      ? `<img class="pod-guest pod-guest-logo" src="${g.logo}" alt="${uesc(g.name)}" loading="lazy">`
+      : `<span class="pod-guest">${T(g.name)}</span>`).join('');
+    // две одинаковые половины: лента уезжает ровно на половину и незаметно начинается сначала
+    box.innerHTML = `<span class="pod-guests-label">${T(P.guestsLabel || 'в гостях')}</span>` +
+      `<div class="pod-marquee"><div class="pod-marquee-track"><div class="pod-set">${set}</div><div class="pod-set" aria-hidden="true">${set}</div></div></div>`;
+  }
+  if (P.watch && P.watch.length) {
+    let w = document.getElementById('podWatch');
+    if (!w) { w = document.createElement('div'); w.id = 'podWatch'; w.className = 'ctas pod-watch'; (document.getElementById('podGuests') || document.getElementById('podSlides') || player).after(w); }
+    w.innerHTML = P.watch.map((l, k) =>
+      `<a class="btn ${k ? 'btn-line' : 'btn-accent'}" href="${l.link}" target="_blank" rel="noopener"><span>${T(l.text)}</span><span class="arr">→</span></a>`).join('');
+  }
+  // Telegram, сообщество ВКонтакте и Дзен — в колонку статей, под «все статьи» (просьба 03.12): справа остаются обложки, гости и кнопки
+  const artCol = document.getElementById('articleList')?.closest('.comm-col');
+  if (artCol && links.closest('.comm-col') !== artCol) { artCol.appendChild(links); links.classList.add('pod-links-more'); }
 }
 
 
