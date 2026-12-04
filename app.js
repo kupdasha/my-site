@@ -296,10 +296,11 @@ function renderLists(){
     const style = `--d:${(k * 0.03).toFixed(2)}s;${c.color ? `--c:${c.color}` : ''}`;
     const cls = `client${c.color ? ' tinted' : ''}`;
     return i >= 0
-      ? `<a class="${cls}" href="${HOME}#case-${SITE.works.items[i].n || i + 1}" target="_blank" data-k="${k}" data-reveal style="${style}">${T(c.name)}</a>`
+      ? `<a class="${cls}" href="${HOME}#case-${SITE.works.items[i].n || i + 1}" target="_blank" data-k="${k}" data-reveal style="${style}"><span class="cn">${T(c.name)}</span></a>`
       : `<span class="${cls}" data-k="${k}" data-reveal style="${style}">${T(c.name)}</span>`;
   }).join('');
   $('#clientsWhat').innerHTML = T(SITE.clients.hint);
+  packClients();
   // под клиентами — маленькая строка о том, почему у некоторых нет кейса (элемент создается здесь, разметку менять не нужно)
   const what = document.getElementById('clientsWhat');
   if (what && SITE.clients.noCase) {
@@ -1218,6 +1219,48 @@ addEventListener('pointermove', e => {
   if (!clientPreview.classList.contains('show')) return;
   clientPreview.style.translate = `${Math.min(innerWidth - 300, e.clientX + 24)}px ${Math.min(innerHeight - 220, e.clientY + 24)}px`;
 }, { passive: true });
+/* клиенты без дыр (просьба 04.12): строки собираются по ширине экрана — в строку идут имена по порядку списка,
+   а если следующее не влезает, в оставшееся место встает первое из дальнейших, которое влезет (Яндекс — рядом со Сколково).
+   Порядок задается свойством order, разметка не меняется; пересчет при смене ширины и после загрузки шрифтов */
+function packClients(){
+  const wall = document.getElementById('clients');
+  if (!wall || !wall.children.length) return;
+  const els = [...wall.children];
+  els.forEach(el => el.style.order = '');
+  wall.style.width = '';
+  const W = wall.clientWidth, gap = parseFloat(getComputedStyle(wall).columnGap) || 0;
+  if (!W) return;
+  const ws = els.map(el => el.getBoundingClientRect().width / (parseFloat(el.style.getPropertyValue('--s')) || 1));
+  // раскладка при ширине строки width: по порядку, свободное место добирается первым влезающим из следующих
+  // best: следующий по порядку, а если он не влезает — самый широкий из влезающих (меньше рваных строк на узком экране)
+  const pack = (width, best) => {
+    const left = ws.map((w, i) => i), rows = [];
+    while (left.length) {
+      let room = width; const row = [left.shift()]; room -= ws[row[0]];
+      for (;;) {
+        const fits = left.filter(i => ws[i] + gap <= room + 0.5);
+        if (!fits.length) break;
+        const pick = !best || fits[0] === left[0] ? fits[0] : fits.reduce((a, b) => ws[b] > ws[a] ? b : a);
+        room -= ws[pick] + gap; row.push(pick); left.splice(left.indexOf(pick), 1);
+      }
+      rows.push(row);
+    }
+    return rows;
+  };
+  // строки выравниваются по длине: самая узкая ширина, при которой строк не больше, чем при полной, —
+  // так в конце не остается одно короткое имя
+  const best = pack(W, true).length < pack(W, false).length;
+  const k = pack(W, best).length;
+  let lo = W * 0.55, hi = W;
+  for (let t = 0; t < 14; t++) { const mid = (lo + hi) / 2; if (pack(mid, best).length <= k) hi = mid; else lo = mid; }
+  let n = 0;
+  pack(hi, best).forEach(row => row.forEach(i => els[i].style.order = n++));
+  wall.style.width = Math.ceil(hi + 2) + 'px';
+}
+let packT = 0;
+addEventListener('resize', () => { clearTimeout(packT); packT = setTimeout(packClients, 120); });
+document.fonts?.ready.then(packClients);
+
 $('#clients').addEventListener('pointermove', e => {
   let best = null, bestD = Infinity;
   $$('#clients .client').forEach(el => {

@@ -6089,6 +6089,7 @@ var SITE = window.SITE = {   // var, а не const: так тексты не л�
     guests: [
       { name: 'Супрематика' }, { name: 'Студия Артемия Лебедева' }, { name: 'Depot' }, { name: 'DDVB' },
       { name: 'REDKEDS' }, { name: 'Metapole' }, { name: 'ЦЕХ' }, { name: 'Skillbox' }, { name: '«Дизайн Прост.»' },
+      { name: 'ex-Sila Sveta' }, { name: 'ex-Raduga design' },
     ],
     /* кнопки под строкой гостей: где смотреть выпуски */
     watch: [
