@@ -131,6 +131,41 @@ def between(a, b, src=index):
 header_html = between('<!-- Шапка -->', '<main>')
 sections = {sid: re.search(r'(  <!--[^\n]*-->\n)?  <section class="[^"]*" id="%s".*?\n  </section>' % sid, index, re.S).group(0).strip()
             for sid in ['hero', 'directions', 'works', 'nda', 'contact']}
+# ---------- тексты кейсов для роботов ----------
+# Кейсы открываются кодом (адрес #case-N), их задача и решение лежат в content.js — робот без JavaScript
+# (GPTBot, ClaudeBot, PerplexityBot, Яндекс) их не видел, только названия карточек. В конец раздела «проекты»
+# ставится <noscript> с полным текстом серьезной версии: название, год, подпись, задача, роль, решение, результат.
+# Посетителю с JavaScript блок не показывается и не мешает; обновляется при каждой сборке блоков.
+def cases_noscript():
+    import subprocess, html as _h
+    js = r"""global.window={};const S=new Function(require('fs').readFileSync('content.js','utf8')+';return SITE')();
+const p=v=>Array.isArray(v)&&v.length===2&&(typeof v[0]==='string'||Array.isArray(v[0]))?v[0]:v;
+const flat=v=>{v=p(v);return (Array.isArray(v)?v:[v]).filter(x=>typeof x==='string'&&x.trim())};
+console.log(JSON.stringify(S.works.items.filter(w=>!w.draft).map(w=>({n:w.n,title:p(w.title),year:w.year||'',short:w.short?p(w.short):'',
+ parts:w.scheme?['task','role','solution','result'].filter(k=>w.scheme[k]).map(k=>[k,flat(w.scheme[k])]):w.story?[['',flat(w.story)]]:[]}))))"""
+    try:
+        items = json.loads(subprocess.run(['node', '-e', js], cwd=os.path.dirname(HERE), capture_output=True, text=True, check=True).stdout)
+    except Exception as e:
+        print('  тексты кейсов для роботов не собраны:', e); return ''
+    label = {'task': 'задача', 'role': 'роль', 'solution': 'решение', 'result': 'результат', '': ''}
+    def clean(t):
+        t = re.sub(r'\[([^\]]+)\]\((https?://[^)\s]+)\)', r'\1', str(t))      # ссылки в тексте — только слово
+        t = t.replace('**', '').replace('{', '').replace('}', '')
+        return _h.escape(re.sub(r'\s+', ' ', t).strip(), quote=False)
+    out = []
+    for w in items:
+        body = ''.join(f'<p>{("<b>" + label[k] + ":</b> ") if label[k] else ""}{" ".join(clean(x) for x in v)}</p>' for k, v in w['parts'] if v)
+        if not (w['short'] or body): continue
+        out.append(f'<article><h3><a href="https://kupdasha.ru/#case-{w["n"]}">{clean(w["title"])}</a>{(", " + clean(w["year"])) if w["year"] else ""}</h3>'
+                   + (f'<p>{clean(w["short"])}</p>' if w['short'] else '') + body + '</article>')
+    return ('\n    <!-- тексты кейсов для поисковиков и нейросетей (серьезная версия); собирает tilda/build.py из content.js -->\n'
+            '    <noscript><div class="wrap"><h2>кейсы Дарьи Купцовой: задачи и решения</h2>\n' + '\n'.join(out) + '\n</div></noscript>')
+
+_cases = cases_noscript()
+if _cases:
+    i = sections['works'].rindex('</section>')
+    sections['works'] = sections['works'][:i] + _cases.lstrip('\n') + '\n  ' + sections['works'][i:]
+
 # страница NDA (nda.html) — один раздел
 nda_html = read('nda.html')
 nda_section = between('<!-- Проекты под NDA:', '<!-- Контакт -->', nda_html)

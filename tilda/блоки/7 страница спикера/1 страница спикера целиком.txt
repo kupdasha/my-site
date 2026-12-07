@@ -10,7 +10,7 @@
   <div class="wrap">
     <span class="logo" data-text="name">Дарья Купцова</span>
     <nav class="nav" id="nav"><a class="link" href="/#works">работы</a><a class="link" href="/i">обо мне</a><a class="link" href="#contact">контакт</a></nav>
-    <button class="switch unseen nudge" id="switch" role="switch" aria-checked="false" aria-label="Переключить версию сайта">
+    <button class="switch unseen" id="switch" role="switch" aria-checked="false" aria-label="Переключить версию сайта">
       <span data-text="switchLeft">серьезно</span><i></i><span data-text="switchRight">повеселее</span>
       <b class="switch-hint" data-text="switchHint" aria-hidden="true">попробуй</b>
     </button>
@@ -120,7 +120,7 @@
     <div class="wrap sp-bio">
       <div class="sp-bio-side">
         <h2 class="h2" data-reveal="" data-text="speaker.bioTitle" aria-label="материалы для&nbsp;вашего анонса"><span class="wd">материалы</span> <span class="wd">для&nbsp;вашего</span> <span class="wd">анонса</span></h2>
-        <p class="sp-note" data-reveal="" data-text="speaker.bioNote">Био трех длин и&nbsp;мои фотографии для&nbsp;сайта, афиши или&nbsp;поста</p>
+        <p class="sp-note" data-reveal="" data-text="speaker.bioNote">био трех длин и&nbsp;мои фотографии для&nbsp;сайта, афиши или&nbsp;поста</p>
         <div class="ctas sp-photos-btn" data-reveal=""><a class="btn btn-line" data-href="speaker.photosLink" href="https://disk.yandex.ru/d/uTU-pnLyG-rHSQ"><span data-text="speaker.photosButton" aria-label="скачать фотографии"><span class="wd">скачать</span> <span class="wd">фотографии</span></span><span class="arr">↓</span></a></div>
       </div>
       <div class="sp-bio-main" id="bioBox" data-reveal=""><div class="sp-seg" role="tablist"><button role="tab" data-k="0">короткое</button><button role="tab" data-k="1">среднее</button><button role="tab" data-k="2">длинное</button></div>
@@ -134,7 +134,7 @@
     <div class="wrap sp-bio">
       <h2 class="h2" data-reveal="" data-text="speaker.orgTitle" aria-label="организую мероприятия"><span class="wd">организую</span> <span class="wd">мероприятия</span></h2>
       <div data-reveal="">
-        <p class="sp-org-text" data-text="speaker.orgText">Еще&nbsp;я&nbsp;сама собираю <span class="nobr">дизайн-мероприятия</span>. Если&nbsp;у&nbsp;вас есть идея или&nbsp;площадка, предложите сотрудничество.</p>
+        <p class="sp-org-text" data-text="speaker.orgText">еще&nbsp;я&nbsp;сама собираю <span class="nobr">дизайн-мероприятия</span>: если&nbsp;у&nbsp;вас есть идея или&nbsp;площадка, предложите сотрудничество</p>
       </div>
     </div>
     <div class="wrap"><div class="sp-shows" id="showList">
@@ -156,7 +156,7 @@
   <section class="contact" id="contact" data-pre="">
     <div class="wrap">
       <h2 class="h2 center" data-reveal="" data-text="speaker.contactTitle" aria-label="пригласить спикером"><span class="wd">пригласить</span> <span class="wd">спикером</span></h2>
-      <p class="lead" data-reveal="" data-text="speaker.contactLead">Напишите тему, дату и&nbsp;формат события. Отвечу и&nbsp;подскажу, что&nbsp;подойдет.</p>
+      <p class="lead" data-reveal="" data-text="speaker.contactLead">напишите тему, дату и&nbsp;формат события, а&nbsp;я&nbsp;отвечу и&nbsp;подскажу, что&nbsp;подойдет</p>
       <div class="ctas contact-links" id="contactLinks" data-reveal=""><a class="btn btn-accent big-btn tease" href="https://t.me/kupdasha"><span class="spell" aria-label="Telegram"><span class="wd">Telegram</span></span><span class="arr">→</span></a><a class="btn btn-line big-btn" href="https://max.ru/u/f9LHodD0cOJU0rsI79k2icd0oYLCiFJlULG1l3wRQRuGZlC1gIwtl1G3eF4"><span class="spell" aria-label="MAX"><span class="caps"><span class="wd">MAX</span></span></span><span class="arr">→</span></a></div>
       <p class="sp-mail" data-reveal=""><a class="link" id="speakerMail" href="mailto:kupdaria@yandex.ru"><span id="speakerMailText">kupdaria@yandex.ru</span></a></p>
       <footer class="foot">
