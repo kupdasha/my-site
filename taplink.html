@@ -123,12 +123,12 @@ h1{margin:0;font-weight:600;font-size:max(30px,calc(clamp(30px,8.6vw,40px)*var(-
 .tl-soc a[href*="youtube"]{--brand:#FF0000;--legc:#FF0000}
 .tl-soc a[href*="instagram"]{--brand:linear-gradient(45deg,#5B51D8,#833AB4,#C13584,#E1306C);--legc:#A2348F}
 .tl-soc a[href*="unsplash"]{--brand:#111111;--legc:#F4F4F6}
-.tl-soc a[href*="dzen"]{--brand:#000000;--legc:#FFFFFF}
+.tl-soc a[data-go="dzen"]{--brand:#000000;--legc:#FFFFFF}
 .tl-soc a[href*="behance"]{--brand:#1769FF;--legc:#1769FF}
 /* веселая версия: плитки сразу в цвете своей соцсети, ножки того же цвета (у черных TikTok и Unsplash — фирменные бирюзовый и белый, иначе на темном не видно) */
 :root[data-mode="fun"] .tl-soc a{background:var(--brand);color:var(--brand-text,#fff)}
 :root[data-mode="fun"] .tl-soc a:hover{filter:brightness(1.15)}
-:root[data-mode="fun"] .tl-soc a[href*="tiktok"],:root[data-mode="fun"] .tl-soc a[href*="unsplash"],:root[data-mode="fun"] .tl-soc a[href*="dzen"]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+:root[data-mode="fun"] .tl-soc a[href*="tiktok"],:root[data-mode="fun"] .tl-soc a[href*="unsplash"],:root[data-mode="fun"] .tl-soc a[data-go="dzen"]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 :root[data-mode="fun"] .tl-soc a[href*="tiktok"]:hover,:root[data-mode="fun"] .tl-soc a[href*="unsplash"]:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 /* веселая версия: заливка кнопки — отдельным слоем над ножками, чтобы ножки уходили под кнопку, а не рисовались поверх ее низа */
 :root[data-mode="fun"] :is(.tl-actions .btn,.tl-soc a){background:none;box-shadow:none}
@@ -140,7 +140,7 @@ h1{margin:0;font-weight:600;font-size:max(30px,calc(clamp(30px,8.6vw,40px)*var(-
 :root[data-mode="fun"] .tl-soc a[href*="unsplash"]{--brand:#FFFFFF;--brand-text:#111111;--legc:#FFFFFF}
 :root[data-mode="fun"] .tl-soc a[href*="tiktok"]{--brand:linear-gradient(120deg,#25F4EE 8%,#A99BF5 50%,#FE2C55 92%);--brand-text:#FFFFFF;--legc:#25F4EE}
 :root[data-mode="fun"] .tl-soc a[href*="tiktok"] .legs i:nth-child(even){--legc:#FE2C55}
-:root[data-mode="fun"] .tl-soc a[href*="dzen"]::before{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}   /* черный Дзен на темном фоне — светлая кромка */
+:root[data-mode="fun"] .tl-soc a[data-go="dzen"]::before{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}   /* черный Дзен на темном фоне — светлая кромка */
 :root[data-mode="fun"] .tl-soc a[href*="t.me"]{--brand-text:#FFFFFF}   /* белый текст у Telegram в веселой версии (просьба 08.10) */
 
 .legal{position:relative;z-index:1;max-width:330px;margin:calc(14px*var(--k)) auto 0;font-size:11px;line-height:1.3;color:var(--muted);text-align:center;text-wrap:balance}
@@ -231,7 +231,7 @@ h1{margin:0;font-weight:600;font-size:max(30px,calc(clamp(30px,8.6vw,40px)*var(-
       <div class="tl-row">
         <a href="https://www.instagram.com/kupyasha/" target="_blank" rel="noopener" data-serious="Instagram*" data-fun="инста*"><span class="t">Instagram*</span></a>
         <a href="https://www.youtube.com/@kupyasha26" target="_blank" rel="noopener" data-serious="YouTube" data-fun="видеоблог"><span class="t">YouTube</span></a>
-        <a href="https://dzen.ru/kupyashaa" target="_blank" rel="noopener" data-serious="Дзен" data-fun="дзынь"><span class="t">Дзен</span></a>
+        <a href="#" data-go="dzen" target="_blank" rel="noopener" data-serious="Дзен" data-fun="дзынь"><span class="t">Дзен</span></a>
       </div>
     </nav>
   </div>
@@ -625,6 +625,8 @@ h1{margin:0;font-weight:600;font-size:max(30px,calc(clamp(30px,8.6vw,40px)*var(-
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(relayout, 150); });
   if (!still) requestAnimationFrame(frame);
 })();
+/* Дзен: блокировщики рекламы (в том числе в Яндекс Браузере) прячут ссылки на dzen.ru — адрес собирается только при нажатии */
+document.querySelectorAll('a[data-go="dzen"]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();window.open('https://'+'dzen'+'.ru/kupyashaa','_blank','noopener')})});
 </script>
 </body>
 </html>
