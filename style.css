@@ -1005,7 +1005,8 @@ button.article{width:100%;text-align:left;font:inherit;color:inherit;background:
 .mk-item:nth-child(2) svg{animation-delay:-1s}.mk-item:nth-child(3) svg{animation-delay:-2s}
 .mk-tail{font-size:clamp(18px,1.6vw,22px);opacity:.6}
 .mk-arr{font-size:clamp(28px,3.4vw,48px);opacity:0;transform:translateX(-10px);transition:opacity .35s,transform .35s var(--ease)}
-@media (hover:hover){.mk-item:hover .mk-word{background:var(--accent);color:var(--accent-text)}.mk-item:hover svg{animation-duration:.9s}.mk-item:hover .mk-arr{opacity:1;transform:none}}   /* на телефоне наведения нет: после нажатия плашка не залипает */
+.mk-lime{--mk-hb:var(--accent);--mk-ht:var(--accent-text)}.mk-pink{--mk-hb:#F9C9EC;--mk-ht:#1D222A}.mk-red{--mk-hb:#F2394B;--mk-ht:#FFFFFF}   /* у каждого направления своя плашка: воркшопы лаймовые, мерч светло-розовый, стендапы красные */
+@media (hover:hover){.mk-item:hover .mk-word{background:var(--mk-hb);color:var(--mk-ht)}.mk-item:hover svg{animation-duration:.9s}.mk-item:hover .mk-arr{opacity:1;transform:none}}   /* на телефоне наведения нет: после нажатия плашка не залипает */
 @media (max-width:1100px){.mk-arr{display:none}}   /* на планшете и телефоне стрелка падала на отдельную строку */
 :root[data-theme="dark"] .mk-item:nth-child(1) path{fill:url(#mkIris0)}
 :root[data-theme="dark"] .mk-item:nth-child(2) path{fill:url(#mkIris1)}
@@ -2434,3 +2435,9 @@ p,li,figcaption,dd,dt,blockquote{text-wrap:pretty}
 }
 @media (prefers-reduced-motion:reduce){.ypn-spot,.ypn-leg,.ypn-spot b{transition:none;opacity:1;transform:none}}
 .yst-tool{display:inline-block;margin-bottom:clamp(14px,1.6vw,20px)}
+
+/* «статьи и подкаст» на «Обо мне»: ссылки — ряд круглых иконок с заливкой (просьба 18.12), название — в подсказке */
+.comm .pod-links.icon-links{gap:12px;margin-top:28px}
+.icon-link{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--bg);transition:transform .3s var(--ease),background .3s,color .3s}
+.icon-link svg{width:26px;height:26px}
+@media (hover:hover){.icon-link:hover{background:var(--accent);color:var(--accent-text);transform:translateY(-3px)}}

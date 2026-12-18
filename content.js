@@ -6013,11 +6013,11 @@ var SITE = window.SITE = {   // var, а не const: так тексты не л�
   more: {
     title: ['еще я', 'а еще я'],
     /* word — крупное слово, at — какая буква в нем заменена фигурой (с нуля), shape — фигура из MORE_SHAPES в app.js;
-       verb — мелко над словом, tail — мелко после слова */
+       verb — мелко перед словом, tail — мелко после слова; hover — цвет плашки при наведении: lime, pink, red (просьба 18.12) */
     items: [
-      { verb: ['провожу', 'провожу'], word: 'воркшопы', at: 1, shape: 'lamp', tail: ['по нейросетям', 'по нейросетям'], link: 'https://kupdasha.ru/ai' },
-      { verb: ['делаю', 'делаю'],     word: 'мерч',     at: 1, shape: 'hood', tail: ['с реализацией', 'под ключ'],       link: 'https://kupdasha.ru/merch' },
-      { verb: ['провожу', 'шучу'],    word: 'стендапы', at: 2, shape: 'mic',  tail: ['для разных профессий', 'для разных профессий'], link: 'https://kupdasha.ru/profijoke' },
+      { verb: ['провожу', 'провожу'], word: 'воркшопы', at: 1, shape: 'lamp', hover: 'lime', tail: ['по нейросетям', 'по нейросетям'], link: 'https://kupdasha.ru/ai' },
+      { verb: ['делаю', 'делаю'],     word: 'мерч',     at: 1, shape: 'hood', hover: 'pink', tail: ['с реализацией', 'под ключ'],       link: 'https://kupdasha.ru/merch' },
+      { verb: ['провожу', 'шучу'],    word: 'стендапы', at: 2, shape: 'mic',  hover: 'red', tail: ['для разных профессий', 'для разных профессий'], link: 'https://kupdasha.ru/profijoke' },
     ],
   },
 
@@ -6053,7 +6053,7 @@ var SITE = window.SITE = {   // var, а не const: так тексты не л�
   articles: {
     title: ['статьи', 'пишу, пока рендерится'],
     note:  ['вхожу в топ авторов на dsgners.ru', 'вхожу в топ авторов на dsgners.ru, мама гордится'],
-    all:   { text: ['все статьи на «дизайнерс»', 'там еще'], link: 'https://dsgners.ru/kupdaria' },
+    all:   { text: ['все статьи на «дизайнерс»', 'там еще'], link: 'https://dsgners.ru/kupdaria', icon: 'doc' },   // icon — круглая иконка в ряду со ссылками подкаста (просьба 18.12)
     limit: 3,   // сколько статей показывать на странице
     items: [
       { source: 'дизайнерс',     title: 'Как превратить брендбук в машину, которая сама верстает баннеры', link: 'https://dsgners.ru/kupdaria/46790-kak-prevratit-brendbuk-v-mashinu-kotoraya-sama-verstaet-banneryi' },
@@ -6130,9 +6130,9 @@ var SITE = window.SITE = {   // var, а не const: так тексты не л�
     ],
     /* ссылки под кнопками: каналы и сообщества */
     links: [
-      { text: ['Telegram-канал «Одна кавычка»', 'канал в Telegram'], link: 'https://t.me/onekav' },
-      { text: ['сообщество ВКонтакте', 'сообщество ВКонтакте'],     link: 'https://vk.com/club226119573' },
-      { text: ['Дзен', 'Дзен'],                                     link: 'https://dzen.ru/kupyashaa' },
+      { text: ['Telegram-канал «Одна кавычка»', 'канал в Telegram'], link: 'https://t.me/onekav', icon: 'tg' },
+      { text: ['сообщество ВКонтакте', 'сообщество ВКонтакте'],     link: 'https://vk.com/club226119573', icon: 'vk' },
+      { text: ['Дзен', 'Дзен'],                                     link: 'https://dzen.ru/kupyashaa', icon: 'dzen' },
     ],
     /* слайд-шоу обложек на «Обо мне»: эти выпуски идут первыми, по порядку (Студия Лебедева, REDKEDS), остальные — за ними.
        Выпусков с Супрематикой и DDVB в списке пока нет — добавить их сюда и в episodes, когда будут обложки */

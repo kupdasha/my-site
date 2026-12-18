@@ -425,7 +425,15 @@ function renderAboutExtras(){
   setTimeout(linkTalks, 0);   // после того как тексты встали на место
   if (SITE.articles) $('#articleList').innerHTML = SITE.articles.items.slice(0, SITE.articles.limit || 99).map((a, k) =>
     `<a class="article" href="${a.link}" data-reveal style="--d:${(k * 0.05).toFixed(2)}s"><span class="article-source">${T(a.source)}</span><span class="article-title">${T(a.title)}</span><span class="go">${ARROW}</span></a>`).join('');
-  if (SITE.podcast && SITE.podcast.links) $('#podLinks').innerHTML = SITE.podcast.links.map(l => `<a class="link" href="${l.link}">${T(l.text)}</a>`).join('');
+  // статьи, Telegram, ВКонтакте и Дзен — одним рядом круглых иконок (просьба 18.12); название — в подсказке и для читалок
+  if (SITE.podcast && SITE.podcast.links) {
+    const all = SITE.articles && SITE.articles.all, list = (all && all.icon ? [all] : []).concat(SITE.podcast.links);
+    $('#podLinks').innerHTML = list.map(l => { const t = pick(l.text);
+      return LINK_ICONS[l.icon] ? `<a class="icon-link" href="${l.link}" target="_blank" rel="noopener" title="${uesc(t)}" aria-label="${uesc(t)}">${LINK_ICONS[l.icon]}</a>`
+                                : `<a class="link" href="${l.link}">${T(l.text)}</a>`; }).join('');
+    $('#podLinks').classList.add('icon-links');
+    if (all && all.icon) { const a0 = document.querySelector('[data-href="articles.all.link"]'); if (a0 && a0.parentElement.id !== 'podLinks') a0.parentElement.style.display = 'none'; }
+  }
   renderPodcastExtras();
   renderOrg();
   renderMore();
@@ -460,6 +468,13 @@ function renderOrg(){
   renderShows(O, 'org', sec => contact.before(sec));
 }
 /* «еще я» — воркшопы, мерч, стендапы (просьба 18.12): отдельный раздел сразу после «в профессиональном сообществе», заголовок и кнопки */
+/* иконки ссылок «статьи и подкаст»: рисунки свои, простые, цвет — currentColor */
+const LINK_ICONS = {
+  doc:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg>',
+  tg:   '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.2 4.3 2.9 11.3c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8s.7-.2 1-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.4c.3-1.3-.5-1.9-1.7-1.3zM9.6 14.1l7.9-5c.4-.2.7-.1.4.2l-6.6 6-.3 2.9-1.4-4.1z"/></svg>',
+  vk:   '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.9 17.5C7.2 17.5 4 13.6 3.8 7h2.9c.1 4.8 2.2 6.8 3.9 7.2V7h2.7v4.1c1.7-.2 3.4-2.1 4-4.1h2.7c-.4 2.6-2.3 4.4-3.6 5.2 1.3.6 3.5 2.3 4.3 5.3h-3c-.6-2-2.2-3.5-4.4-3.7v3.7h-.4z"/></svg>',
+  dzen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5c.3 5.2 4.3 9.2 9.5 9.5-5.2.3-9.2 4.3-9.5 9.5-.3-5.2-4.3-9.2-9.5-9.5 5.2-.3 9.2-4.3 9.5-9.5z"/></svg>',
+};
 /* фигуры-буквы для «еще я»: сплошные силуэты без контуров (просьба 18.12); viewBox по высоте свой — лампа с цоколем ниже строки */
 const MORE_SHAPES = {
   lamp: ['8 0 84 128', 'M50 4C73 4 90 20 90 42c0 15-8 24-15 31-5 5-7 9-7 14v3l3 4-3 4 3 4-3 4 3 4-3 3c0 6-8 11-18 11s-18-5-18-11l-3-3 3-4-3-4 3-4-3-4 3-4v-3c0-5-2-9-7-14C18 66 10 57 10 42 10 20 27 4 50 4z'],
@@ -481,7 +496,7 @@ function renderMore(){
     O.items.map((it, n) => {
       const w = it.word, [vb, d] = MORE_SHAPES[it.shape];
       const fig = `<span class="mk-ltr mk-${it.shape}"><svg viewBox="${vb}" aria-hidden="true"><path d="${d}"/></svg></span>`;
-      return `<a class="mk-item" href="${it.link}" style="--i:${O.items.length - 1 - n}" aria-label="${uesc(pick(it.verb) + ' ' + w + ' ' + pick(it.tail))}" data-reveal>` +
+      return `<a class="mk-item mk-${it.hover || 'lime'}" href="${it.link}" style="--i:${O.items.length - 1 - n}" aria-label="${uesc(pick(it.verb) + ' ' + w + ' ' + pick(it.tail))}" data-reveal>` +
         `<span class="mk-line"><span class="mk-verb">${T(it.verb)}</span><span class="mk-word">${esc(w.slice(0, it.at))}${fig}${esc(w.slice(it.at + 1))}</span>` +
         `<span class="mk-tail">${T(it.tail)}</span><span class="mk-arr">→</span></span></a>`;
     }).join('') + `</div></div>`;
