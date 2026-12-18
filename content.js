@@ -6017,6 +6017,23 @@ var SITE = window.SITE = {   // var, а не const: так тексты не л�
     link:   'https://polza.layero.app/',
   },
 
+  /* ---------- «Организую мероприятия» на странице «Обо мне» ----------
+     Последний раздел страницы перед контактом — копия раздела с профиля спикера (там он тоже остается, поля speaker.shows/orgTitle/orgText). Рисует app.js — блок на Тильде перевставлять не нужно.
+     У карточки: title, link (страница мероприятия), images — кадры сменяют друг друга */
+  org: {
+    title: ['организую мероприятия', 'собираю дизайнеров вместе'],
+    text:  ['еще я сама собираю дизайн-мероприятия: если у вас есть идея или площадка, предложите сотрудничество',
+            'конференции, митапы и стендап про дизайн: есть идея или площадка — пиши, придумаем вместе'],
+    items: [
+      { title: 'конференции', link: 'https://kupdasha.ru/comdesign',
+        images: ['img/tilda/3336-3132-Slide_16_9_-_148.jpg', 'img/tilda/3365-3864-Untitled-1.png', 'img/tilda/3439-3265-erfer.png', 'img/tilda/3964-3066-fvdv.png'] },
+      { title: 'митапы', link: 'https://kupdasha.ru/love14',
+        images: ['img/tilda/3634-3761-Slide_16_9_-_136.jpg', 'img/tilda/3638-3062-Slide_16_9_-_134.jpg', 'img/tilda/3964-6233-fdfdf.png', 'img/tilda/3634-3938-rIhWdLJPUYp_vnDyRGCY.jpg'] },
+      { title: 'дизайн-стендап', link: 'https://kupdasha.ru/dsnstand',
+        images: ['img/events/ev-20.jpg', 'img/events/ev-21.jpg'] },
+    ],
+  },
+
   /* ---------- Статьи ---------- */
   articles: {
     title: ['статьи', 'пишу, пока рендерится'],
