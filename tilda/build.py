@@ -177,6 +177,34 @@ about_html = prefill(read('about.html'), 'about')
 about_sections = re.sub(r'<section class="about-page" id="about"', '<section class="about-page" id="about" data-page="about"',
     between('<!-- Обо мне -->', '</main>', about_html), count=1)
 about_service_html = between('<!-- Кнопка «Связаться»', '<script src=', about_html)
+# ---------- «Обо мне»: тексты разделов, которые достраивает app.js, — для роботов ----------
+# «организую мероприятия» и «еще я» создает код (renderOrg, renderMore), в разметке их нет — робот без JavaScript
+# их не видел (проверка 18.12). В конец страницы ставится <noscript> с их текстом и ссылками (серьезная версия)
+def about_noscript():
+    import subprocess, html as _h
+    js = r"""global.window={};const S=new Function(require('fs').readFileSync('content.js','utf8')+';return SITE')();
+const p=v=>Array.isArray(v)?v[0]:v;
+console.log(JSON.stringify({org:S.org&&{title:p(S.org.title),text:p(S.org.text),items:(S.org.items||[]).map(i=>({t:p(i.title),l:i.link}))},
+ more:S.more&&{title:p(S.more.title),items:S.more.items.map(i=>({t:[p(i.verb),i.word,p(i.tail)].join(' '),l:i.link}))}}))"""
+    try:
+        d = json.loads(subprocess.run(['node', '-e', js], cwd=os.path.dirname(HERE), capture_output=True, text=True, check=True).stdout)
+    except Exception as e:
+        print('  тексты «Обо мне» для роботов не собраны:', e); return ''
+    e = lambda t: _h.escape(str(t), quote=False)
+    out = []
+    if d.get('org'):
+        o = d['org']
+        out.append(f'<h2>{e(o["title"])}</h2><p>{e(o["text"])}</p><ul>' + ''.join(f'<li><a href="{i["l"]}">{e(i["t"])}</a></li>' for i in o['items']) + '</ul>')
+    if d.get('more'):
+        m = d['more']
+        out.append(f'<h2>{e(m["title"])}</h2><ul>' + ''.join(f'<li><a href="{i["l"]}">{e(i["t"])}</a></li>' for i in m['items']) + '</ul>')
+    if not out: return ''
+    return ('\n  <!-- тексты разделов, которые достраивает app.js (организую мероприятия, еще я), — для поисковиков и нейросетей; собирает tilda/build.py -->\n'
+            '  <noscript><div class="wrap">' + ''.join(out) + '</div></noscript>')
+
+_about_ns = about_noscript()
+if _about_ns:
+    about_sections = about_sections.rstrip() + _about_ns
 # страница спикера (speaker.html): только серьезная версия, data-page="speaker" — по нему код узнает страницу на Тильде
 speaker_html = prefill(read('speaker.html'), 'speaker')
 speaker_sections = re.sub(r'<section class="sp-hero" id="speaker"', '<section class="sp-hero" id="speaker" data-page="speaker"',

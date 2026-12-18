@@ -105,6 +105,8 @@
       <span class="foot-legal"><a href="https://kupdasha.ru/politics" target="_blank" rel="noopener">Политика обработки персональных&nbsp;данных</a><a href="https://kupdasha.ru/data" target="_blank" rel="noopener">Согласие на&nbsp;обработку персональных&nbsp;данных</a></span></footer>
     </div>
   </section>
+  <!-- тексты разделов, которые достраивает app.js (организую мероприятия, еще я), — для поисковиков и нейросетей; собирает tilda/build.py -->
+  <noscript><div class="wrap"><h2>организую мероприятия</h2><p>еще я сама собираю дизайн-мероприятия: если у вас есть идея или площадка, предложите сотрудничество</p><ul><li><a href="https://kupdasha.ru/comdesign">конференции</a></li><li><a href="https://kupdasha.ru/love14">митапы</a></li><li><a href="https://kupdasha.ru/dsnstand">дизайн-стендап</a></li></ul><h2>еще я</h2><ul><li><a href="https://kupdasha.ru/ai">провожу воркшопы по нейросетям</a></li><li><a href="https://kupdasha.ru/merch">делаю мерч с реализацией</a></li><li><a href="https://kupdasha.ru/profijoke">провожу стендапы для разных профессий</a></li></ul></div></noscript>
 
 <!-- Кнопки «связаться» и «наверх», сообщения -->
 <!-- Кнопка «Связаться», всегда на экране -->
