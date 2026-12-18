@@ -2436,12 +2436,11 @@ p,li,figcaption,dd,dt,blockquote{text-wrap:pretty}
 @media (prefers-reduced-motion:reduce){.ypn-spot,.ypn-leg,.ypn-spot b{transition:none;opacity:1;transform:none}}
 .yst-tool{display:inline-block;margin-bottom:clamp(14px,1.6vw,20px)}
 
-/* «статьи и подкаст» на «Обо мне»: ссылки — кнопки «капсула с текстом + кружок с иконкой» (просьба 18.12, референс «Book a call», вариант C) */
+/* «статьи и подкаст» на «Обо мне»: ссылки — контурные кнопки «капсула с текстом + кружок с иконкой» (просьба 18.12: контур вместо заливки — исключение из правила «кнопки с заливкой»; референс «Book a call», вариант C); при наведении заливаются цветом текста */
 .comm .pod-links.icon-links{gap:12px;margin-top:28px;align-items:center}
-.icon-btn{--ib-bg:#EEEFF2;display:inline-flex;align-items:stretch;gap:4px;max-width:100%;color:var(--ink);text-decoration:none;font-size:18px;line-height:1.2}
-.ib-text{display:flex;align-items:center;min-width:0;min-height:56px;padding:8px 24px;border-radius:99px;background:var(--ib-bg);transition:background .3s,color .3s}
-.ib-ico{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:var(--ib-bg);transition:background .3s,color .3s,transform .35s var(--ease)}
+.icon-btn{display:inline-flex;align-items:stretch;gap:4px;max-width:100%;color:var(--ink);text-decoration:none;font-size:18px;line-height:1.2}
+.ib-text{display:flex;align-items:center;min-width:0;min-height:56px;padding:8px 24px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--ink);transition:background .3s,color .3s}
+.ib-ico{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink);transition:background .3s,color .3s,transform .35s var(--ease)}
 .ib-ico svg{width:24px;height:24px}
-:root[data-theme="dark"] .icon-btn{--ib-bg:rgba(255,255,255,.1)}   /* светлая заливка, не темная (просьба 18.12) */
-@media (hover:hover){.icon-btn:hover .ib-text,.icon-btn:hover .ib-ico{background:var(--accent);color:var(--accent-text)}.icon-btn:hover .ib-ico{transform:rotate(-12deg)}}
+@media (hover:hover){.icon-btn:hover .ib-text,.icon-btn:hover .ib-ico{background:var(--ink);color:var(--bg)}.icon-btn:hover .ib-ico{transform:rotate(-12deg)}}
 @media (max-width:480px){.icon-btn{font-size:16px}.ib-text{padding:8px 18px}}

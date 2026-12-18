@@ -468,11 +468,11 @@ function renderOrg(){
   renderShows(O, 'org', sec => contact.before(sec));
 }
 /* «еще я» — воркшопы, мерч, стендапы (просьба 18.12): отдельный раздел сразу после «в профессиональном сообществе», заголовок и кнопки */
-/* иконки ссылок «статьи и подкаст»: рисунки свои, простые, цвет — currentColor */
+/* иконки ссылок «статьи и подкаст»: рисунки свои, простые, все сплошные и одного размера (просьба 18.12), цвет — currentColor */
 const LINK_ICONS = {
-  doc:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg>',
+  doc:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6.5 2h7.2L19 7.3V20a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM13 3.5V8h4.5zM8 12.2h8v1.8H8zm0 3.8h8v1.8H8z"/></svg>',
   tg:   '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.2 4.3 2.9 11.3c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8s.7-.2 1-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.4c.3-1.3-.5-1.9-1.7-1.3zM9.6 14.1l7.9-5c.4-.2.7-.1.4.2l-6.6 6-.3 2.9-1.4-4.1z"/></svg>',
-  vk:   '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.9 17.5C7.2 17.5 4 13.6 3.8 7h2.9c.1 4.8 2.2 6.8 3.9 7.2V7h2.7v4.1c1.7-.2 3.4-2.1 4-4.1h2.7c-.4 2.6-2.3 4.4-3.6 5.2 1.3.6 3.5 2.3 4.3 5.3h-3c-.6-2-2.2-3.5-4.4-3.7v3.7h-.4z"/></svg>',
+  vk:   '<svg viewBox="2.6 1.6 19.8 20.8" aria-hidden="true"><path fill="currentColor" d="M12.9 17.5C7.2 17.5 4 13.6 3.8 7h2.9c.1 4.8 2.2 6.8 3.9 7.2V7h2.7v4.1c1.7-.2 3.4-2.1 4-4.1h2.7c-.4 2.6-2.3 4.4-3.6 5.2 1.3.6 3.5 2.3 4.3 5.3h-3c-.6-2-2.2-3.5-4.4-3.7v3.7h-.4z"/></svg>',
   dzen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5c.3 5.2 4.3 9.2 9.5 9.5-5.2.3-9.2 4.3-9.5 9.5-.3-5.2-4.3-9.2-9.5-9.5 5.2-.3 9.2-4.3 9.5-9.5z"/></svg>',
 };
 /* фигуры-буквы для «еще я»: сплошные силуэты без контуров (просьба 18.12); viewBox по высоте свой — лампа с цоколем ниже строки */
