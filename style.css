@@ -1014,7 +1014,8 @@ button.article{width:100%;text-align:left;font:inherit;color:inherit;background:
 @keyframes mkWob{0%,100%{rotate:-6deg;scale:1}50%{rotate:7deg;scale:1.06 .95}}
 @media (prefers-reduced-motion:reduce){.mk-ltr svg{animation:none}}
 @media (min-width:701px) and (max-width:1100px){.mk-list{gap:24px}.mk-item{--mk-step:6vw}.mk-word{font-size:8vw}}   /* планшет: слова и ступени мельче, чтобы пояснение осталось справа (просьба 18.12) */
-@media (max-width:700px){.mk-list{gap:28px}.mk-item{--mk-step:6vw}.mk-verb{flex-basis:100%;width:auto;text-align:left;margin:0 0 2px .4em}.mk-tail{flex-basis:100%;margin:2px 0 0 .4em}}
+/* телефон: без лесенки, всё по одному левому краю с буквами слова, слова крупнее — во всю ширину (просьба 18.12: блок съезжал, справа пусто) */
+@media (max-width:700px){.mk-list{gap:24px}.mk-item{--mk-step:0px;width:auto}.mk-verb{flex-basis:100%;width:auto;text-align:left;margin:0 0 2px}.mk-word{font-size:clamp(52px,17vw,96px);margin-left:-.22em}.mk-tail{flex-basis:100%;margin:2px 0 0}}
 .org-text{font-family:var(--font-read);font-size:clamp(20px,1.8vw,26px);line-height:1.38;max-width:34ch}
 .org-shows{margin-top:clamp(40px,5vw,64px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,24px)}
 .org-show{display:block}
