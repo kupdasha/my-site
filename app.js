@@ -460,13 +460,32 @@ function renderOrg(){
   renderShows(O, 'org', sec => contact.before(sec));
 }
 /* «еще я» — воркшопы, мерч, стендапы (просьба 18.12): отдельный раздел сразу после «в профессиональном сообществе», заголовок и кнопки */
+/* фигуры-буквы для «еще я»: сплошные силуэты без контуров (просьба 18.12); viewBox по высоте свой — лампа с цоколем ниже строки */
+const MORE_SHAPES = {
+  lamp: ['0 0 100 128', 'M50 4C73 4 90 20 90 42c0 15-8 24-15 31-5 5-7 9-7 14v3l3 4-3 4 3 4-3 4 3 4-3 3c0 6-8 11-18 11s-18-5-18-11l-3-3 3-4-3-4 3-4-3-4 3-4v-3c0-5-2-9-7-14C18 66 10 57 10 42 10 20 27 4 50 4z'],
+  hood: ['0 0 100 100', 'M8 30C8 14 24 8 34 18l16 14 16-14c10-10 26-4 26 12 0 12-8 16-14 18 2 14 4 30 0 42-10 4-46 4-56 0-4-12-2-28 0-42-6-2-14-6-14-18z'],
+  mic:  ['0 0 100 100', 'M50 4c14 0 22 10 22 22 0 14-10 20-12 26l-2 40c0 4-4 6-8 6s-8-2-8-6l-2-40c-2-6-12-12-12-26C28 14 36 4 50 4z'],
+};
 function renderMore(){
   const O = SITE.more, comm = document.getElementById('community');
   if (!O || !isAboutPage || !comm) return;
   let sec = document.getElementById('more');
   if (!sec) { sec = document.createElement('section'); sec.className = 'sec more-sec'; sec.id = 'more'; comm.after(sec); }
-  sec.innerHTML = `<div class="wrap more-row"><h2 class="h2" data-reveal>${T(O.title)}</h2><div class="ctas more-btns" data-reveal>` +
-    O.items.map(it => `<a class="btn btn-accent" href="${it.link}"><span class="spell">${T(it.title)}</span><span class="arr">→</span></a>`).join('') + `</div></div>`;
+  // градиент веселой версии — один большой на весь раздел (userSpaceOnUse шире фигуры в 4 раза), фигура видит свой кусок, кусок плывет
+  const stops = ['#F3E94A', '#7DE36A', '#3FD3C9', '#4F7BF2', '#A65BEF', '#E85BD0'].map((c, k) => `<stop offset="${k / 5}" stop-color="${c}"/>`).join('');
+  // у каждой фигуры свой градиент с другим началом — в один момент фигуры разного цвета
+  const grad = `<svg class="mk-defs" width="0" height="0" aria-hidden="true"><defs>` + [0, 1, 2].map(k =>
+    `<linearGradient id="mkIris${k}" gradientUnits="userSpaceOnUse" x1="-160" y1="0" x2="260" y2="60" spreadMethod="reflect">${stops}` +
+    `<animateTransform attributeName="gradientTransform" type="translate" values="0 0;420 0;0 0" dur="14s" begin="${-k * 4.6}s" repeatCount="indefinite"/></linearGradient>`).join('') + `</defs></svg>`;
+  sec.innerHTML = `${grad}<div class="wrap"><h2 class="h2" data-reveal>${T(O.title)}</h2><div class="mk-list">` +
+    O.items.map((it, n) => {
+      const w = it.word, [vb, d] = MORE_SHAPES[it.shape];
+      const fig = `<span class="mk-ltr mk-${it.shape}"><svg viewBox="${vb}" aria-hidden="true"><path d="${d}"/></svg></span>`;
+      return `<a class="mk-item" href="${it.link}" style="--i:${n}" aria-label="${uesc(pick(it.verb) + ' ' + w + ' ' + pick(it.tail))}" data-reveal>` +
+        `<span class="mk-verb">${T(it.verb)}</span>` +
+        `<span class="mk-line"><span class="mk-word">${esc(w.slice(0, it.at))}${fig}${esc(w.slice(it.at + 1))}</span>` +
+        `<span class="mk-tail">${T(it.tail)}</span><span class="mk-arr">→</span></span></a>`;
+    }).join('') + `</div></div>`;
 }
 
 /* подкаст на «Обо мне»: под плеером бегущая строка гостей (студии и агентства, логотип или название)
