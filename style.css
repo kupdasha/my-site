@@ -986,6 +986,7 @@ button.article{width:100%;text-align:left;font:inherit;color:inherit;background:
 .comm>*{min-width:0}
 /* «организую мероприятия» на «Обо мне» (копия раздела с профиля спикера): заголовок слева, текст справа, ниже три карточки */
 .org-head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px clamp(32px,5vw,88px);align-items:start}
+.org-head-solo{grid-template-columns:1fr}   /* «еще я»: только заголовок, без текста справа */
 .org-text{font-family:var(--font-read);font-size:clamp(20px,1.8vw,26px);line-height:1.38;max-width:34ch}
 .org-shows{margin-top:clamp(40px,5vw,64px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,24px)}
 .org-show{display:block}

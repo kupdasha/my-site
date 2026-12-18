@@ -428,30 +428,42 @@ function renderAboutExtras(){
   if (SITE.podcast && SITE.podcast.links) $('#podLinks').innerHTML = SITE.podcast.links.map(l => `<a class="link" href="${l.link}">${T(l.text)}</a>`).join('');
   renderPodcastExtras();
   renderOrg();
+  renderMore();
 }
 
 /* «организую мероприятия» — последний раздел «Обо мне» перед контактом (копия раздела с профиля спикера, 18.12):
    заголовок и текст слева и справа, ниже карточки мероприятий, в карточке кадры сменяют друг друга.
    Раздел создается здесь — разметку блока на Тильде менять не нужно */
-let orgTimers = [];
-function renderOrg(){
-  const O = SITE.org, contact = document.querySelector('#contact');
-  if (!O || !isAboutPage || !contact) return;
-  let sec = document.getElementById('org');
-  if (!sec) { sec = document.createElement('section'); sec.className = 'sec org-sec'; sec.id = 'org'; contact.before(sec); }
-  sec.innerHTML = `<div class="wrap"><div class="org-head"><h2 class="h2" data-reveal>${T(O.title)}</h2><p class="org-text" data-reveal>${T(O.text)}</p></div>` +
+/* карточки направлений: заголовок (и текст), ниже карточки, в карточке кадры сменяют друг друга;
+   общая разметка для «организую мероприятия» (#org) и «еще я» (#more) */
+const showTimers = {};
+function renderShows(O, id, place){
+  let sec = document.getElementById(id);
+  if (!sec) { sec = document.createElement('section'); sec.className = 'sec org-sec'; sec.id = id; place(sec); }
+  sec.innerHTML = `<div class="wrap"><div class="org-head${O.text ? '' : ' org-head-solo'}"><h2 class="h2" data-reveal>${T(O.title)}</h2>${O.text ? `<p class="org-text" data-reveal>${T(O.text)}</p>` : ''}</div>` +
     `<div class="org-shows">${(O.items || []).map(sh => `<a class="org-show" href="${sh.link}" data-reveal>` +
       `<span class="org-show-img">${sh.images.map((src, k) => `<img class="${k ? '' : 'on'}" src="${src}" alt="" loading="lazy">`).join('')}</span>` +
       `<span class="org-show-name">${T(sh.title)}<span class="arr">→</span></span></a>`).join('')}</div></div>`;
-  orgTimers.forEach(clearInterval); orgTimers = [];
+  (showTimers[id] || []).forEach(clearInterval); showTimers[id] = [];
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   sec.querySelectorAll('.org-show').forEach((card, n) => {
     const imgs = [...card.querySelectorAll('img')]; let at = 0;
-    if (imgs.length > 1) orgTimers.push(setInterval(() => {
+    if (imgs.length > 1) showTimers[id].push(setInterval(() => {
       if (document.hidden) return;
       imgs[at].classList.remove('on'); at = (at + 1) % imgs.length; imgs[at].classList.add('on');
     }, 3400 + n * 900));
   });
+}
+function renderOrg(){
+  const O = SITE.org, contact = document.querySelector('#contact');
+  if (!O || !isAboutPage || !contact) return;
+  renderShows(O, 'org', sec => contact.before(sec));
+}
+/* «еще я» — воркшопы, мерч, стендапы (просьба 18.12): отдельный раздел сразу после «в профессиональном сообществе» */
+function renderMore(){
+  const O = SITE.more, comm = document.getElementById('community');
+  if (!O || !isAboutPage || !comm) return;
+  renderShows(O, 'more', sec => comm.after(sec));
 }
 
 /* подкаст на «Обо мне»: под плеером бегущая строка гостей (студии и агентства, логотип или название)
