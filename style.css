@@ -986,19 +986,19 @@ button.article{width:100%;text-align:left;font:inherit;color:inherit;background:
 .comm>*{min-width:0}
 /* «организую мероприятия» на «Обо мне» (копия раздела с профиля спикера): заголовок слева, текст справа, ниже три карточки */
 .org-head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px clamp(32px,5vw,88px);align-items:start}
-/* «еще я» на «Обо мне» (18.12, по референсу BORN MAKERS): огромные слова лесенкой, глагол мелко над словом, пояснение — после;
+/* «еще я» на «Обо мне» (18.12, по референсу BORN MAKERS): огромные слова лестницей вверх (первая строка правее всех), глагол мелко перед словом, пояснение — после;
    одна буква — фигура-силуэт, покачивается; при наведении слово в лаймовой плашке. Цвет фигур: серьезная — текст, веселая — крупный перелив */
 #more .h2{margin:0 0 clamp(20px,3vw,40px)}
 .mk-defs{position:absolute}
 .mk-list{display:flex;flex-direction:column;gap:clamp(10px,1.6vw,22px)}
 .mk-item{display:block;width:max-content;max-width:100%;margin-left:calc(var(--i) * clamp(0px,9vw,150px));color:var(--ink);text-decoration:none}
-.mk-verb{display:block;font-size:18px;margin:0 0 4px .4em;opacity:.6}
-.mk-line{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:clamp(12px,1.6vw,24px)}
-.mk-word{display:inline-flex;align-items:center;font-weight:600;font-size:clamp(52px,9vw,136px);line-height:1;letter-spacing:-.03em;padding:.02em .2em .1em;margin-left:-.2em;border-radius:99px;transition:background .35s,color .35s}
+.mk-verb{flex:none;width:4.4em;text-align:right;font-size:clamp(18px,1.6vw,22px);opacity:.6}   /* глагол в одной строке со словом, на одной линии — фраза читается целиком (просьба 18.12) */
+.mk-line{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:clamp(8px,1vw,16px)}
+.mk-word{display:inline-flex;align-items:center;font-weight:600;font-size:clamp(52px,9vw,136px);line-height:1;letter-spacing:-.03em;padding:.02em .22em .2em;border-radius:99px;transition:background .35s,color .35s}
 .mk-ltr{display:inline-block;margin:0 .02em}
 .mk-ltr svg{display:block;width:auto;overflow:visible;transform-origin:50% 40%;animation:mkWob 3.2s ease-in-out infinite}
 .mk-ltr path{fill:currentColor;transition:fill .35s}
-.mk-lamp svg{height:.86em;transform:translateY(.15em)}   /* колба на высоте строчных, цоколь ниже строки */
+.mk-lamp svg{height:.74em;transform:translateY(.13em)}   /* колба на высоте строчных, цоколь ниже строки */
 .mk-hood svg{height:.6em}
 .mk-mic svg{height:.8em;transform:translateY(.1em)}
 .mk-item:nth-child(2) svg{animation-delay:-1s}.mk-item:nth-child(3) svg{animation-delay:-2s}
@@ -1012,7 +1012,7 @@ button.article{width:100%;text-align:left;font:inherit;color:inherit;background:
 :root[data-theme="dark"] .mk-item:nth-child(3) path{fill:url(#mkIris2)}
 @keyframes mkWob{0%,100%{rotate:-6deg;scale:1}50%{rotate:7deg;scale:1.06 .95}}
 @media (prefers-reduced-motion:reduce){.mk-ltr svg{animation:none}}
-@media (max-width:700px){.mk-item{margin-left:calc(var(--i) * 6vw)}.mk-tail{flex-basis:100%;margin-left:.4em}}
+@media (max-width:700px){.mk-item{margin-left:calc(var(--i) * 6vw)}.mk-verb{flex-basis:100%;width:auto;text-align:left;margin:0 0 -4px .4em}.mk-tail{flex-basis:100%;margin-left:.4em}}
 .org-text{font-family:var(--font-read);font-size:clamp(20px,1.8vw,26px);line-height:1.38;max-width:34ch}
 .org-shows{margin-top:clamp(40px,5vw,64px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,24px)}
 .org-show{display:block}
