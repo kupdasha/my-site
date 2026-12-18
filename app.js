@@ -440,7 +440,7 @@ const showTimers = {};
 function renderShows(O, id, place){
   let sec = document.getElementById(id);
   if (!sec) { sec = document.createElement('section'); sec.className = 'sec org-sec'; sec.id = id; place(sec); }
-  sec.innerHTML = `<div class="wrap"><div class="org-head${O.text ? '' : ' org-head-solo'}"><h2 class="h2" data-reveal>${T(O.title)}</h2>${O.text ? `<p class="org-text" data-reveal>${T(O.text)}</p>` : ''}</div>` +
+  sec.innerHTML = `<div class="wrap"><div class="org-head"><h2 class="h2" data-reveal>${T(O.title)}</h2>${O.text ? `<p class="org-text" data-reveal>${T(O.text)}</p>` : ''}</div>` +
     `<div class="org-shows">${(O.items || []).map(sh => `<a class="org-show" href="${sh.link}" data-reveal>` +
       `<span class="org-show-img">${sh.images.map((src, k) => `<img class="${k ? '' : 'on'}" src="${src}" alt="" loading="lazy">`).join('')}</span>` +
       `<span class="org-show-name">${T(sh.title)}<span class="arr">→</span></span></a>`).join('')}</div></div>`;
@@ -459,11 +459,14 @@ function renderOrg(){
   if (!O || !isAboutPage || !contact) return;
   renderShows(O, 'org', sec => contact.before(sec));
 }
-/* «еще я» — воркшопы, мерч, стендапы (просьба 18.12): отдельный раздел сразу после «в профессиональном сообществе» */
+/* «еще я» — воркшопы, мерч, стендапы (просьба 18.12): отдельный раздел сразу после «в профессиональном сообществе», заголовок и кнопки */
 function renderMore(){
   const O = SITE.more, comm = document.getElementById('community');
   if (!O || !isAboutPage || !comm) return;
-  renderShows(O, 'more', sec => comm.after(sec));
+  let sec = document.getElementById('more');
+  if (!sec) { sec = document.createElement('section'); sec.className = 'sec more-sec'; sec.id = 'more'; comm.after(sec); }
+  sec.innerHTML = `<div class="wrap more-row"><h2 class="h2" data-reveal>${T(O.title)}</h2><div class="ctas more-btns" data-reveal>` +
+    O.items.map(it => `<a class="btn btn-accent" href="${it.link}"><span class="spell">${T(it.title)}</span><span class="arr">→</span></a>`).join('') + `</div></div>`;
 }
 
 /* подкаст на «Обо мне»: под плеером бегущая строка гостей (студии и агентства, логотип или название)
