@@ -432,6 +432,7 @@ function renderAboutExtras(){
       return LINK_ICONS[l.icon] ? `<a class="icon-btn" href="${l.link}" target="_blank" rel="noopener"><span class="ib-text"><span>${T(l.text)}</span></span><span class="ib-ico">${LINK_ICONS[l.icon]}</span></a>`
                                 : `<a class="link" href="${l.link}">${T(l.text)}</a>`; }).join('');
     $('#podLinks').classList.add('icon-links');
+    document.querySelectorAll('#podLinks .icon-btn').forEach(shapeIconBtn);
     if (all && all.icon) { const a0 = document.querySelector('[data-href="articles.all.link"]'); if (a0 && a0.parentElement.id !== 'podLinks') a0.parentElement.style.display = 'none'; }
   }
   renderPodcastExtras();
@@ -475,6 +476,26 @@ const LINK_ICONS = {
   vk:   '<svg viewBox="2.6 1.6 19.8 20.8" aria-hidden="true"><path fill="currentColor" d="M12.9 17.5C7.2 17.5 4 13.6 3.8 7h2.9c.1 4.8 2.2 6.8 3.9 7.2V7h2.7v4.1c1.7-.2 3.4-2.1 4-4.1h2.7c-.4 2.6-2.3 4.4-3.6 5.2 1.3.6 3.5 2.3 4.3 5.3h-3c-.6-2-2.2-3.5-4.4-3.7v3.7h-.4z"/></svg>',
   dzen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5c.3 5.2 4.3 9.2 9.5 9.5-5.2.3-9.2 4.3-9.5 9.5-.3-5.2-4.3-9.2-9.5-9.5 5.2-.3 9.2-4.3 9.5-9.5z"/></svg>',
 };
+/* контур кнопки-ссылки: капсула с текстом и кружок с иконкой одной линией, перешеек с плавными вогнутыми переходами.
+   Высота 56, радиус 28 (линия идет посередине обводки 1,5), f — радиус перехода; пересчет при смене ширины */
+function shapeIconBtn(btn){
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('class', 'ib-shape'); svg.setAttribute('aria-hidden', 'true'); svg.appendChild(path); btn.prepend(svg);
+  const txt = btn.querySelector('.ib-text'), ico = btn.querySelector('.ib-ico');
+  const draw = () => {
+    const W1 = txt.offsetWidth, x2 = ico.offsetLeft, W = x2 + ico.offsetWidth, H = 56, R = 27.25, c = 28, f = 14;
+    if (!W1) return;
+    const ax = W1 - 28, bx = x2 + 28, m = (ax + bx) / 2, half = (bx - ax) / 2, h = Math.sqrt(Math.max((R + f) ** 2 - half ** 2, 0));
+    const k = R / (R + f), tx1 = ax + (m - ax) * k, tx2 = bx - (bx - m) * k, ty = h * k, n = v => v.toFixed(2);
+    svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    path.setAttribute('d', 'M28 ' + (c - R) + 'H' + n(ax) + 'A' + R + ' ' + R + ' 0 0 1 ' + n(tx1) + ' ' + n(c - ty) +
+      'A' + f + ' ' + f + ' 0 0 0 ' + n(tx2) + ' ' + n(c - ty) + 'A' + R + ' ' + R + ' 0 1 1 ' + n(tx2) + ' ' + n(c + ty) +
+      'A' + f + ' ' + f + ' 0 0 0 ' + n(tx1) + ' ' + n(c + ty) + 'A' + R + ' ' + R + ' 0 0 1 ' + n(ax) + ' ' + (c + R) +
+      'H28A' + R + ' ' + R + ' 0 0 1 28 ' + (c - R) + 'Z');
+  };
+  draw(); new ResizeObserver(draw).observe(txt);
+  if (document.fonts) document.fonts.ready.then(draw);
+}
 /* фигуры-буквы для «еще я»: сплошные силуэты без контуров (просьба 18.12); viewBox по высоте свой — лампа с цоколем ниже строки */
 const MORE_SHAPES = {
   lamp: ['8 0 84 128', 'M50 4C73 4 90 20 90 42c0 15-8 24-15 31-5 5-7 9-7 14v3l3 4-3 4 3 4-3 4 3 4-3 3c0 6-8 11-18 11s-18-5-18-11l-3-3 3-4-3-4 3-4-3-4 3-4v-3c0-5-2-9-7-14C18 66 10 57 10 42 10 20 27 4 50 4z'],
