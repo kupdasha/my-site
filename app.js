@@ -425,11 +425,11 @@ function renderAboutExtras(){
   setTimeout(linkTalks, 0);   // после того как тексты встали на место
   if (SITE.articles) $('#articleList').innerHTML = SITE.articles.items.slice(0, SITE.articles.limit || 99).map((a, k) =>
     `<a class="article" href="${a.link}" data-reveal style="--d:${(k * 0.05).toFixed(2)}s"><span class="article-source">${T(a.source)}</span><span class="article-title">${T(a.title)}</span><span class="go">${ARROW}</span></a>`).join('');
-  // статьи, Telegram, ВКонтакте и Дзен — одним рядом круглых иконок (просьба 18.12); название — в подсказке и для читалок
+  // статьи, Telegram, ВКонтакте и Дзен — кнопки «капсула с текстом + кружок с иконкой» (просьба 18.12: одни иконки непонятны)
   if (SITE.podcast && SITE.podcast.links) {
     const all = SITE.articles && SITE.articles.all, list = (all && all.icon ? [all] : []).concat(SITE.podcast.links);
     $('#podLinks').innerHTML = list.map(l => { const t = pick(l.text);
-      return LINK_ICONS[l.icon] ? `<a class="icon-link" href="${l.link}" target="_blank" rel="noopener" title="${uesc(t)}" aria-label="${uesc(t)}">${LINK_ICONS[l.icon]}</a>`
+      return LINK_ICONS[l.icon] ? `<a class="icon-btn" href="${l.link}" target="_blank" rel="noopener"><span class="ib-text"><span>${T(l.text)}</span></span><span class="ib-ico">${LINK_ICONS[l.icon]}</span></a>`
                                 : `<a class="link" href="${l.link}">${T(l.text)}</a>`; }).join('');
     $('#podLinks').classList.add('icon-links');
     if (all && all.icon) { const a0 = document.querySelector('[data-href="articles.all.link"]'); if (a0 && a0.parentElement.id !== 'podLinks') a0.parentElement.style.display = 'none'; }
