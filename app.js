@@ -83,7 +83,7 @@ document.addEventListener('pause', e => { if (e.target.tagName === 'VIDEO' && !e
 // живые главы кейса: стили начинают грузиться вместе со скриптом, а не после него, — у нового посетителя кейс
 // открывается на один запрос быстрее. Адрес тот же, что потом запросит сам модуль (?v= — номер часа), поэтому
 // его link берет файл из кеша. На локальном превью модули ставят ?v= по миллисекундам — там не подгружаем
-const CASE_CSS = ['audit', 'adhd', 'fleet', 'clip', 'armani', 'kav', 'cartoon', 'akbars', 'suit', 'ventures', 'vector', 'navi', 'anon', 'poll', 'office', 'vkplay', 'fix', 'kidz', 'ball', 'tele', 'isle', 'maket', 'stickers', 'egg', 'showreel', 'rosatom', 'sport', 'life', 'atomid', 'rosmedia', 'checkup', 'speaker', 'vosk', 'm100', 'booklet'];
+const CASE_CSS = ['audit', 'adhd', 'fleet', 'clip', 'armani', 'kav', 'cartoon', 'akbars', 'suit', 'ventures', 'vector', 'navi', 'anon', 'poll', 'office', 'vkplay', 'fix', 'kidz', 'ball', 'tele', 'isle', 'maket', 'stickers', 'egg', 'showreel', 'rosatom', 'sport', 'life', 'atomid', 'rosmedia', 'checkup', 'speaker', 'vosk', 'm100', 'booklet', 'rio'];
 // комментарии прямо на странице — только на локальном превью: ?comments включает (помнится во вкладке), ?comments=off выключает; см. comments.js
 (function(){
   if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
@@ -2887,6 +2887,8 @@ function renderCase(k, keepScroll){
   if (p.egg) body += `<div class="eg eg-mount"></div>`;
   // vosk — айдентика Воскресенска: знак собирается в шапке (сетка, орбиты, ядро, электроны калия, три круга); рисует vosk.js
   if (p.vosk) body += `<div class="vo-mount"></div>`;
+  // rio — медиафасад ТРЦ РИО: две конкурсные работы, у каждой блок с переключателем «день / ночь» (на фасаде и файл экрана); рисует rio.js
+  if (p.rio) body += `<div class="rio-mount"></div>`;
   // flip — шоурил Bright Side: полоски громкости в цветах кадров, вторая половина переворачивается вместе с музыкой; рисует showreel.js
   if (p.flip) body += `<div class="sr sr-mount"></div>`;
   // rosatom — ребрендинг HR-экосистемы Росатома: зоопарк логотипов, ресерч под спойлером, три концепции с липким меню; рисует rosatom.js
@@ -3069,6 +3071,10 @@ function renderCase(k, keepScroll){
   if (vo) caseImport('vosk')
     .then(m => m.mountVosk(vo, p, { T, pick, openViewer, base: SCRIPT_BASE }))
     .catch(err => console.warn('кейс Воскресенска не загрузился', err));
+  const rio = caseContent.querySelector('.rio-mount');
+  if (rio) caseImport('rio')
+    .then(m => m.mountRio(rio, p, { T, pick, base: SCRIPT_BASE }))
+    .catch(err => console.warn('кейс медиафасада РИО не загрузился', err));
   const sr = caseContent.querySelector('.sr-mount');
   if (sr) caseImport('showreel')
     .then(m => m.mountShowreel(sr, p, { T, pick, base: SCRIPT_BASE }))
