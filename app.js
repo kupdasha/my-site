@@ -1149,11 +1149,15 @@ function renderWorks(){
   $('#workFilters').innerHTML = chips;
   $('#workFiltersEnd').innerHTML = chips;
   // «другие работы» из одного проекта не показываем: такой проект встает в общую сетку
-  let other = W.items.map((p, k) => [p, k]).filter(([p]) => isOther(p) && inCat(p));
+  // filterOrder: { 'продакшен': [n, n, …] } — свой порядок кейсов внутри фильтра (по номерам n), во «все» порядок списка
+  const ord = (W.filterOrder || {})[workFilter], rank = p => { const i = ord ? ord.indexOf(p.n) : -1; return i < 0 ? 1e3 : i; };
+  const list = W.items.map((p, k) => [p, k]);
+  if (ord) list.sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]);
+  let other = list.filter(([p]) => isOther(p) && inCat(p));
   const solo = other.length === 1 && !other[0][0].listOnly ? other[0][0] : null;   // listOnly — всегда строкой в «других работах»
   if (solo) other = [];
   let n = 0;
-  $('#workList').innerHTML = W.items.map((p, k) => {
+  $('#workList').innerHTML = list.map(([p, k]) => {
     if ((isOther(p) && p !== solo) || !inCat(p)) return '';
     const [size, side] = p.size ? [p.size, p.side] : PATTERN[n % PATTERN.length];
     n++;
