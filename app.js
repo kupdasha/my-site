@@ -226,6 +226,8 @@ function toHTML(text, { first = true, center = false } = {}){
   let h = esc(text).replace(/\n/g, '<br>');   // перенос строки: в тексте content.js пишется \n
   // ссылка внутри текста: [слово](https://адрес) — открывается в новой вкладке
   h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a class="link" href="$2" target="_blank" rel="noopener">$1</a>');
+  // [слово](#раздел) — плавно к разделу на этой же странице
+  h = h.replace(/\[([^\]]+)\]\(#([\w-]+)\)/g, '<a class="link" href="#$2" data-to="$2">$1</a>');
   // жирный внутри текста: **слова**
   h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
   // <[^>]*> — теги пропускаем целиком: иначе адрес ссылки с дефисом (#case-2) рвался разметкой
@@ -464,6 +466,14 @@ function renderShows(O, id, place){
     }, 3400 + n * 900));
   });
 }
+// ссылки к разделу внутри текста: прокручиваем сами — на Тильде ссылки с # перехватывает ее прокрутка
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[data-to]'), sec = a && document.getElementById(a.dataset.to);
+  if (!sec) return;
+  e.preventDefault(); e.stopPropagation();
+  const head = document.querySelector('#head'), title = sec.querySelector('.h2') || sec;
+  scrollTo({ top: title.getBoundingClientRect().top + scrollY - (head ? head.offsetHeight : 0) - 40, behavior: reduced ? 'auto' : 'smooth' });
+}, true);
 function renderOrg(){
   const O = SITE.org, contact = document.querySelector('#contact');
   if (!O || !isAboutPage || !contact) return;
