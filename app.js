@@ -228,8 +228,9 @@ function toHTML(text, { first = true, center = false } = {}){
   h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a class="link" href="$2" target="_blank" rel="noopener">$1</a>');
   // жирный внутри текста: **слова**
   h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-  h = h.replace(/([A-Za-zА-Яа-яЁё0-9]+(?:-[A-Za-zА-Яа-яЁё0-9]+)+)/g, '<span class="nobr">$1</span>');
-  h = h.replace(/(^|[^A-Za-zА-Яа-яЁё])([A-ZА-ЯЁ]{2,})(?=$|[^A-Za-zА-Яа-яЁё])/g, '$1<span class="caps">$2</span>');
+  // <[^>]*> — теги пропускаем целиком: иначе адрес ссылки с дефисом (#case-2) рвался разметкой
+  h = h.replace(/<[^>]*>|([A-Za-zА-Яа-яЁё0-9]+(?:-[A-Za-zА-Яа-яЁё0-9]+)+)/g, (m, w) => w ? `<span class="nobr">${w}</span>` : m);
+  h = h.replace(/<[^>]*>|(?<![A-Za-zА-Яа-яЁё])([A-ZА-ЯЁ]{2,})(?![A-Za-zА-Яа-яЁё])/g, (m, w) => w ? `<span class="caps">${w}</span>` : m);
   if (first) h = h.replace(/^([«„])/, '<span class="hang-q">$1</span>').replace(/^\(/, '<span class="hang-b">(</span>');
   if (center) h = h.replace(/([?!.,])$/, (m, c) => `<span class="pr" style="margin-right:${PR_WIDTH[c]}">${c}</span>`);
   return h;
@@ -622,10 +623,12 @@ function rotateEvents(strip){
   const deck = {};
   let loading = false;
   const fresh = t => {
-    const list = evShuffle(E.items.map((x, i) => i).filter(i => tall(i) === t && !often(i)));
-    E.items.forEach((x, i) => { if (tall(i) !== t || !often(i)) return;
-      list.splice(Math.floor(Math.random() * (list.length / 2 + 1)), 0, i);
-      list.splice(Math.floor(list.length / 2 + Math.random() * (list.length / 2 + 1)), 0, i); });
+    // times — сколько раз фото встречается за круг; повторы разложены по равным частям колоды
+    const times = i => E.items[i].times || (often(i) ? 2 : 1);
+    const all = E.items.map((x, i) => i).filter(i => tall(i) === t);
+    const list = evShuffle(all.filter(i => times(i) === 1));
+    all.filter(i => times(i) > 1).forEach(i => { const n = times(i), part = list.length / n;
+      for (let k = n - 1; k >= 0; k--) list.splice(Math.floor((k + Math.random()) * part), 0, i); });
     return list;
   };
   evTimer = setInterval(() => {

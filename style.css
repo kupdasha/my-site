@@ -801,7 +801,9 @@ img,video{display:block;max-width:100%}
 .portrait img{transition:transform 1.4s var(--ease),object-position 1.4s var(--ease)}
 .portrait:hover img{object-position:50% 14%}
 .about .big{font-weight:500;font-size:clamp(26px,2.8vw,40px);line-height:1.12}
-.about .txt{font-size:19px;line-height:1.45;margin-top:28px;max-width:52ch}
+.about .big:empty{display:none}
+.about .txt{font-size:clamp(19px,1.6vw,23px);line-height:1.45;margin-top:28px;max-width:52ch}
+.about .big:empty + .txt{margin-top:0}
 .facts{margin-top:48px;border-top:2px solid var(--line)}
 .facts-title{margin:40px 0 0;font-weight:500;font-size:20px}
 .facts-title+.facts{margin-top:12px}
