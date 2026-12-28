@@ -471,7 +471,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('a[data-to]'), sec = a && document.getElementById(a.dataset.to);
   if (!sec) return;
   e.preventDefault(); e.stopPropagation();
-  const head = document.querySelector('#head'), title = sec.querySelector('.h2') || sec;
+  const head = document.querySelector('#head'), title = sec.querySelector('.h2') || sec.closest('.comm-col') || sec;
   scrollTo({ top: title.getBoundingClientRect().top + scrollY - (head ? head.offsetHeight : 0) - 40, behavior: reduced ? 'auto' : 'smooth' });
 }, true);
 function renderOrg(){
