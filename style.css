@@ -824,6 +824,7 @@ img,video{display:block;max-width:100%}
 :root[data-theme="dark"] .client.tinted{color:color-mix(in srgb,var(--c) 68%,#fff)}
 /* клиенты с проектом подчеркнуты: линия рисуется отдельно, потому что буквы разобраны по одной */
 a.client{position:relative;cursor:pointer}
+.client-sup{margin-left:.3em;font-size:max(16px,.36em);line-height:1;vertical-align:super;white-space:nowrap}
 a.client::after{content:"";position:absolute;left:.22em;right:.22em;bottom:.04em;height:.05em;background:currentColor;transition:height .3s var(--ease)}
 a.client:hover::after{height:.09em}
 .client-open{margin-left:.6em;text-decoration:underline;text-underline-offset:.2em}

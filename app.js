@@ -297,10 +297,10 @@ function renderLists(){
   $('#clients').innerHTML = SITE.clients.items.map((c, k) => {
     const i = c.project ? SITE.works.items.findIndex(w => w.title === c.project) : -1;
     const style = `--d:${(k * 0.03).toFixed(2)}s;${c.color ? `--c:${c.color}` : ''}`;
-    const cls = `client${c.color ? ' tinted' : ''}`;
+    const cls = `client${c.color ? ' tinted' : ''}`, sup = c.sup ? `<sup class="client-sup">\u00a0${T(c.sup)}</sup>` : '';
     return i >= 0
-      ? `<a class="${cls}" href="${HOME}#case-${SITE.works.items[i].n || i + 1}" target="_blank" data-k="${k}" data-reveal style="${style}"><span class="cn">${T(c.name)}</span></a>`
-      : `<span class="${cls}" data-k="${k}" data-reveal style="${style}">${T(c.name)}</span>`;
+      ? `<a class="${cls}" href="${HOME}#case-${SITE.works.items[i].n || i + 1}" target="_blank" data-k="${k}" data-reveal style="${style}"><span class="cn">${T(c.name)}</span>${sup}</a>`
+      : `<span class="${cls}" data-k="${k}" data-reveal style="${style}">${T(c.name)}${sup}</span>`;
   }).join('');
   $('#clientsWhat').innerHTML = T(SITE.clients.hint);
   packClients();
