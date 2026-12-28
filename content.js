@@ -5970,7 +5970,7 @@ var SITE = window.SITE = {   // var, а не const: так тексты не л�
         { src: 'img/events/ev-25.jpg', thumb: 'img/events/ev-25-s.jpg', ratio: 1.6, caption: 'HSE Creative HUB', focus: '50% 0%' },
         { src: 'img/events/ev-28.jpg', thumb: 'img/events/ev-28-s.jpg', ratio: 1.5, caption: 'B&D', focus: '50% 0%' },
         { src: 'img/events/ev-31.jpg', thumb: 'img/events/ev-31-s.jpg', ratio: 0.75, caption: 'VK', focus: '50% 21%' },
-        { src: 'img/events/ev-48.jpg', thumb: 'img/events/ev-48-s.jpg', ratio: 0.56, caption: 'Корпоратив Студии Лебедева', focus: '50% 50%' },
+        { src: 'img/events/ev-76.jpg', thumb: 'img/events/ev-76-s.jpg', ratio: 0.56, caption: 'Корпоратив Студии Лебедева', focus: '50% 40%' },
         { src: 'img/events/ev-07.jpg', thumb: 'img/events/ev-07-s.jpg', ratio: 1.5, caption: 'Российский форум индустрии дизайна, Росконгресс', focus: '50% 0%' },
         { src: 'img/events/ev-51.jpg', thumb: 'img/events/ev-51-s.jpg', ratio: 0.75, caption: 'Кайференция, PRAGMATICA', focus: '50% 15%' },
         { src: 'img/events/ev-12.jpg', thumb: 'img/events/ev-12-s.jpg', ratio: 1.5, caption: '«Среда», теплоход', focus: '50% 19%' },
