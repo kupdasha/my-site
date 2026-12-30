@@ -1,0 +1,153 @@
+/* ================================================================
+   КЕЙС «ФОТОСТИЛЬ ДЛЯ ЯНДЕКС ДОСТАВКИ» — оформление (delivery.js)
+   Фон и шрифты — сайта: заголовки Golos 500, текст для чтения Spectral,
+   подписи Golos 16 px. Цвет приходит только из фотографий.
+   ================================================================ */
+
+/* ---------- шапка: стена кадров ---------- */
+.case-hero.yd-hero{max-height:none;background:none}   /* пропорции ставит delivery.js по сетке стены */
+.yd-hero img{mix-blend-mode:normal!important}   /* в светлой версии картинки шапки умножаются — здесь не нужно */
+.yd-wall{position:absolute;inset:0;overflow:hidden}
+.yd-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));grid-auto-flow:dense;gap:3px;transform:scale(var(--S));transition:transform 2.4s cubic-bezier(.65,0,.18,1)}
+.yd-wall.in .yd-grid{transform:scale(1)}
+.yd-tile{position:relative;display:block;overflow:hidden;padding:0;border:0;background:var(--soft);min-width:0;min-height:0;transition:opacity .25s var(--ease)}
+.yd-tile img{transition:transform .5s var(--ease)}
+.yd-big{grid-column:var(--c) / span 2;grid-row:var(--r) / span 2;cursor:zoom-in}
+.yd-main{grid-column:var(--c) / span 3;grid-row:var(--r) / span 3}
+/* мелкие кадры — одна картинка-сетка: в ячейке виден свой кусок */
+.yd-hero .yd-tile .yd-sp{inset:auto;left:calc(var(--sx) * -100%);top:calc(var(--sy) * -100%);width:calc(var(--sw) * 100%);height:calc(var(--sh) * 100%);max-width:none;object-fit:fill}
+/* обложка-слой: стоит во всю шапку и уменьшается ровно в свою ячейку 3 × 3 */
+.yd-cover{position:absolute;left:0;top:50%;width:100%;aspect-ratio:3/2;transform:translateY(-50%) scale(1);transition:transform 2.4s cubic-bezier(.65,0,.18,1),opacity .45s linear;pointer-events:none}
+.yd-wall.in .yd-cover{transform:translateY(-50%) scale(var(--k))}
+.yd-wall.done .yd-cover{opacity:0}
+@media (hover:hover){
+  .yd-wall.done .yd-grid:hover .yd-tile{opacity:.5}
+  .yd-wall.done .yd-grid .yd-tile:hover{opacity:1}
+  .yd-wall.done .yd-big:hover img{transform:scale(1.04)}
+}
+.yd-big:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+
+/* ---------- путь кадра ---------- */
+.yd-ch{margin-bottom:clamp(72px,9vw,144px)}
+.yd-track{position:relative;margin-bottom:clamp(36px,4.4vw,64px);--p:0}
+.yd-line{position:relative;height:2px;background:var(--line)}
+.yd-line i{position:absolute;left:0;top:0;height:100%;width:calc(var(--p) * 100%);background:var(--ink)}
+.yd-box{position:absolute;left:clamp(14px,calc(var(--p) * 100%),calc(100% - 14px));top:1px;width:32px;height:32px;transform:translate(-50%,-50%);color:var(--ink);z-index:1;pointer-events:none}
+.yd-box svg{display:block;width:100%;height:100%}
+.yd-stops{position:relative;display:flex}
+.yd-stop{position:relative;flex:1 1 0;min-width:0;padding:24px 8px 0 0;text-align:left;font-size:clamp(17px,1.4vw,20px);line-height:1.2;color:inherit;opacity:.45;transition:opacity .3s var(--ease)}
+.yd-stop::before{content:"";position:absolute;left:0;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--line);transition:box-shadow .3s var(--ease)}
+.yd-stop.on,.yd-stop.past{opacity:1}
+.yd-stop.on::before,.yd-stop.past::before{box-shadow:inset 0 0 0 5px var(--ink)}
+.yd-stop:hover{opacity:1}
+.yd-stop:focus-visible,.yd-item:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.yd-done{position:absolute;right:0;top:0;padding-top:24px;font-size:clamp(17px,1.4vw,20px);line-height:1.2;opacity:.45}
+.yd-done::before{content:"";position:absolute;right:0;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--line)}
+
+.yd-stage{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);align-items:start}
+.yd-side{grid-column:1 / span 4;min-width:0}
+.yd-vis{grid-column:5 / -1;position:relative;aspect-ratio:3/2;min-width:0}
+.yd-pane{display:none}
+.yd-pane.on{display:block}
+/* компьютер: все этапы лежат в одной ячейке, видимый — текущий; высота блока равна самому высокому этапу
+   и не меняется при автосмене — страница под блоком не дергается */
+@media (min-width:901px){
+  .yd-side{display:grid}
+  .yd-pane,.yd-pane.on{display:block;grid-area:1/1;min-width:0}
+  .yd-pane{visibility:hidden;pointer-events:none}
+  .yd-pane.on{visibility:visible;pointer-events:auto}
+}
+.yd-name{font-weight:500;font-size:clamp(30px,3.4vw,50px);line-height:1.04;letter-spacing:-.02em;margin:-.08em 0 clamp(14px,1.6vw,22px);max-width:11em;text-wrap:balance}
+.yd-text{font-family:var(--font-read);font-size:clamp(18px,1.5vw,22px);line-height:1.4;max-width:30ch;text-wrap:pretty}
+.yd-list{display:grid;justify-items:start;gap:2px;margin-top:clamp(18px,2vw,28px)}
+.yd-list:empty{display:none}
+.yd-item{position:relative;padding:7px 0;text-align:left;font-size:clamp(17px,1.4vw,20px);line-height:1.2;color:inherit;opacity:.45;transition:opacity .3s var(--ease)}
+.yd-item:hover,.yd-item.on{opacity:1}
+.yd-item i{position:absolute;left:0;right:0;bottom:2px;height:2px;background:var(--ink);transform:scaleX(0);transform-origin:left;opacity:0}
+.yd-item.on i{opacity:1}
+.yd-note{margin-top:clamp(16px,1.8vw,24px);font-size:17px;line-height:1.45;max-width:34ch;min-height:5.8em;text-wrap:pretty}
+.yd-note:empty{display:none}
+.yd-k{opacity:.5}
+
+.yd-view{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .35s var(--ease),visibility 0s .35s}
+.yd-view.on{opacity:1;visibility:visible;transition:opacity .35s var(--ease)}
+.yd-pic,.yd-cur{position:relative;width:100%;aspect-ratio:var(--ar,1.5);overflow:hidden;border-radius:var(--r-img);background:var(--soft);box-shadow:0 0 0 1px var(--line)}
+.yd-pic img,.yd-cur img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.yd-pic img{opacity:0;transition:opacity .6s var(--ease)}
+.yd-pic img.on{opacity:1}
+
+/* шторка: слева исходник, справа результат */
+.yd-cur{cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;--x:.5}
+.yd-b{clip-path:inset(0 0 0 calc(var(--x) * 100%))}
+.yd-div{position:absolute;top:0;bottom:0;left:calc(var(--x) * 100%);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.yd-div b{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;color:#1D222A;display:grid;place-items:center;box-shadow:0 1px 8px rgba(0,0,0,.22)}
+.yd-div svg{width:22px;height:22px}
+.yd-tag{position:absolute;bottom:14px;font-size:16px;line-height:1.2;font-weight:500;color:#1D222A;background:#fff;padding:7px 12px;border-radius:999px;box-shadow:0 1px 8px rgba(0,0,0,.18);pointer-events:none}
+.yd-l{left:14px}
+.yd-r{right:14px}
+
+/* формат: исходный кадр на месте, окно формата меняет пропорции; за краем кадра — штриховка */
+.yd-fmt{container-type:size;display:grid;place-items:center}
+.yd-fmt .yd-src{grid-area:1 / 1;width:68cqw;aspect-ratio:3/2;object-fit:cover;opacity:.22;border-radius:var(--r-img)}
+.yd-win{grid-area:1 / 1;position:relative;overflow:hidden;width:68cqw;height:38.25cqw;border-radius:var(--r-img);
+  background:repeating-linear-gradient(135deg,var(--line) 0 1.5px,transparent 1.5px 10px);transition:width .7s var(--ease-io),height .7s var(--ease-io)}
+.yd-win::after{content:"";position:absolute;inset:0;z-index:2;border:2px solid var(--ink);border-radius:inherit;pointer-events:none}   /* рамка формата — поверх кадра */
+.yd-win img{position:absolute;left:50%;top:50%;width:68cqw;max-width:none;aspect-ratio:3/2;object-fit:cover;transform:translate(-50%,-50%)}
+.yd-fmt[data-fmt="post"] .yd-win{width:45.333cqw;height:45.333cqw}
+.yd-fmt[data-fmt="story"] .yd-win{width:56.25cqh;height:100cqh}
+.yd-fill{position:absolute;left:50%;top:calc((100cqh - 45.333cqw) / 4);transform:translate(-50%,-50%);z-index:1;padding:4px 10px;border-radius:999px;background:var(--bg);font-size:16px;line-height:1.2;white-space:nowrap;opacity:0;transition:opacity .4s var(--ease)}
+.yd-fmt[data-fmt="story"] .yd-fill{opacity:1;transition-delay:.5s}
+
+/* ---------- анимированные скетчи коробки ---------- */
+.yd-ch .camp-cap{margin-top:0}
+.yd-boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
+.yd-vid{position:relative;aspect-ratio:1;overflow:hidden;border-radius:var(--r-img);background:#f5f5f2}
+.yd-vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.yd-vid::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.03);pointer-events:none}   /* белый фон ролика отделен от белой страницы: 3% черного */
+
+/* ---------- планшет и телефон: этап в одну колонку — мысль, кадр, список, текст, подпись ---------- */
+/* высота блока постоянная: этапы сменяются сами, и страница под ними не должна прыгать;
+   все, что бывает разной длины (текст и подпись), стоит внизу — пустое место сливается с отступом раздела */
+@media (max-width:900px){
+  .yd-stage{grid-template-columns:minmax(0,1fr)}
+  .yd-side,.yd-pane.on{display:contents}
+  .yd-name{order:1;max-width:none;margin-bottom:0}
+  .yd-vis{order:2;grid-column:1;margin-top:18px}
+  .yd-pic,.yd-cur{aspect-ratio:3/2}   /* все кадры одной высоты, широкие обрезаются по краям: под кадром нет пустоты */
+  .yd-list,.yd-list:empty{order:3;display:flex;flex-wrap:wrap;gap:0 22px;margin-top:6px;min-height:46px}
+  .yd-item{padding:12px 0}
+  .yd-item i{bottom:7px}
+  .yd-text{order:4;max-width:52ch;margin-top:8px;min-height:4.25em}   /* самый длинный текст — три строки */
+  .yd-note{order:5;margin-top:12px;max-width:52ch;min-height:4.35em}
+  .yd-note:empty{display:block}
+  .yd-done span{display:none}   /* «доставлен» наезжал бы на последнюю подпись — остается точка в конце линии */
+  .yd-boxes{gap:10px}
+}
+/* планшет: текст и подпись рядом — под кадром не остается пустого места на этапах без подписи */
+@media (min-width:701px) and (max-width:900px){
+  .yd-stage{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+  .yd-name,.yd-vis,.yd-list,.yd-list:empty{grid-column:1/-1}
+  .yd-text{grid-column:1}
+  .yd-note{grid-column:2;margin-top:8px;min-height:6.1em}   /* промт в узкой колонке — четыре строки */
+}
+@media (max-width:700px){
+  .yd-track{margin-bottom:26px}
+  .yd-box{width:28px;height:28px}
+  /* подписи этапов не помещаются в ряд: видна только текущая, остальные — точки */
+  .yd-stop{min-height:56px;padding:0;font-size:17px}
+  .yd-stop span{position:absolute;left:0;top:24px;white-space:nowrap;opacity:0;transition:opacity .3s var(--ease)}
+  .yd-stop.on span{opacity:1}
+  .yd-stop,.yd-stop.past{opacity:1}
+  .yd-name{font-size:28px;min-height:2.08em;display:flex;align-items:flex-end}   /* короткая мысль стоит вплотную к кадру */
+  .yd-list,.yd-list:empty{gap:0 18px;min-height:44px}
+  .yd-item{font-size:16px}
+  .yd-text{font-size:18px;min-height:5.6em}
+  .yd-note{min-height:7.25em}
+  .yd-tag{bottom:10px;padding:6px 10px}
+  .yd-l{left:10px}
+  .yd-r{right:10px}
+  .yd-boxes{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  .yd-grid,.yd-cover,.yd-win,.yd-pic img,.yd-view{transition:none}
+}

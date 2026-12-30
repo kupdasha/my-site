@@ -83,7 +83,7 @@ document.addEventListener('pause', e => { if (e.target.tagName === 'VIDEO' && !e
 // живые главы кейса: стили начинают грузиться вместе со скриптом, а не после него, — у нового посетителя кейс
 // открывается на один запрос быстрее. Адрес тот же, что потом запросит сам модуль (?v= — номер часа), поэтому
 // его link берет файл из кеша. На локальном превью модули ставят ?v= по миллисекундам — там не подгружаем
-const CASE_CSS = ['audit', 'adhd', 'fleet', 'clip', 'armani', 'kav', 'cartoon', 'akbars', 'suit', 'ventures', 'vector', 'navi', 'anon', 'poll', 'office', 'vkplay', 'fix', 'kidz', 'ball', 'tele', 'isle', 'maket', 'stickers', 'egg', 'showreel', 'rosatom', 'sport', 'life', 'atomid', 'rosmedia', 'checkup', 'speaker', 'vosk', 'm100', 'booklet', 'rio'];
+const CASE_CSS = ['audit', 'adhd', 'fleet', 'clip', 'armani', 'kav', 'cartoon', 'akbars', 'suit', 'ventures', 'vector', 'navi', 'anon', 'poll', 'office', 'vkplay', 'fix', 'kidz', 'ball', 'tele', 'isle', 'maket', 'stickers', 'egg', 'showreel', 'rosatom', 'sport', 'life', 'atomid', 'rosmedia', 'checkup', 'speaker', 'vosk', 'm100', 'booklet', 'rio', 'delivery'];
 // комментарии прямо на странице — только на локальном превью: ?comments включает (помнится во вкладке), ?comments=off выключает; см. comments.js
 (function(){
   if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
@@ -2577,6 +2577,8 @@ function galleryItem(x){
   if (x && (x.ctPlayer || x.ctStories)) return `<div class="ct-mount"></div>`;
   // { vosk: 'tiles' | 'cards' } — блоки кейса Воскресенска (картинки с подписью у каждой); рисует vosk.js по порядку
   if (x && x.vosk) return `<div class="wrap vo-ch"></div>`;
+  // { yd: 'route' | 'boxes' } — живые блоки кейса Яндекс Доставки (путь кадра, ролики коробки), рисует delivery.js
+  if (x && x.yd) return `<div class="wrap yd-ch" data-yd="${x.yd}"></div>`;
   if (x && x.row) return campRow(x.row, x.caption, x.narrow);
   // { screen: [ряды], title, text } — проект во весь экран: название и подпись, под ними ряды картинок; ряд — картинка
   // или список картинок рядом (высокие плакаты — парой), ряд не выше экрана, широкий кадр — во всю ширину.
@@ -2906,6 +2908,8 @@ function renderCase(k, keepScroll){
   if (p.vosk) body += `<div class="vo-mount"></div>`;
   // rio — медиафасад ТРЦ РИО: две конкурсные работы, у каждой блок с переключателем «день / ночь» (на фасаде и файл экрана); рисует rio.js
   if (p.rio) body += `<div class="rio-mount"></div>`;
+  // delivery — фотостиль Яндекс Доставки: стена кадров в шапке и живые блоки галереи { yd }; рисует delivery.js
+  if (p.delivery) body += `<div class="yd-mount"></div>`;
   // flip — шоурил Bright Side: полоски громкости в цветах кадров, вторая половина переворачивается вместе с музыкой; рисует showreel.js
   if (p.flip) body += `<div class="sr sr-mount"></div>`;
   // rosatom — ребрендинг HR-экосистемы Росатома: зоопарк логотипов, ресерч под спойлером, три концепции с липким меню; рисует rosatom.js
@@ -3088,6 +3092,10 @@ function renderCase(k, keepScroll){
   if (vo) caseImport('vosk')
     .then(m => m.mountVosk(vo, p, { T, pick, openViewer, base: SCRIPT_BASE }))
     .catch(err => console.warn('кейс Воскресенска не загрузился', err));
+  const yd = caseContent.querySelector('.yd-mount');
+  if (yd) caseImport('delivery')
+    .then(m => m.mountDelivery(yd, p, { T, pick, openViewer, base: SCRIPT_BASE }))
+    .catch(err => console.warn('кейс Яндекс Доставки не загрузился', err));
   const rio = caseContent.querySelector('.rio-mount');
   if (rio) caseImport('rio')
     .then(m => m.mountRio(rio, p, { T, pick, base: SCRIPT_BASE }))
