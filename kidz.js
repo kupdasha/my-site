@@ -23,8 +23,11 @@
    общий вид), frame (один кадр, состояния сменяются на месте, у состояния
    свои метки; side — отдельное фото той же зоны с другой точки, стоит рядом
    мелко), menu (книжка Café de Persik листается сама, рядом 3D-рендер),
-   sheet (референсы одним рядом).
-   Каждый блок помещается в экран под верхней полоской (--kz-fit).
+   sheet (референсы одним рядом), gallery (в конце каждой локации: все рендеры
+   и все фото целиком мозаикой — сначала рендеры или варианты, потом фото
+   с площадки; просьба 31.12).
+   Каждый блок помещается в экран под верхней полоской (--kz-fit); галерея —
+   исключение: в ней нет кнопок, ее просто листают.
    Телефон и планшет: в верхней полоске на телефоне от «все работы» остается
    стрелка, кнопки локаций справа; у меток на узкой картинке свое место (md, sm).
    Тексты — в content.js (поле kidz у кейса), оформление — kidz.css, картинки — img/kidzania.
@@ -298,18 +301,19 @@ const sheetHTML = c => `<div class="kz-sheet" data-fit="sheet" data-rv>${c.items
   `<button class="kz-sheet-it" aria-label="Увеличить"><img src="${src}" data-full="${src}" alt="" loading="lazy" draggable="false"></button>`).join('')}</div>`;
 const liveSheet = box => zoom(box, '.kz-sheet-it img');
 
-/* ---------- меню Café de Persik: книжка один в один с макетом, листается сама; рядом 3D-рендер ---------- */
-// узоры напечатаны глянцем по матовой бумаге: поверх рисунка тот же рисунок бликом (градиент kzGloss), блик проезжает по нему
-const K_D = 'M48.5 0V213M48.5 117C68 117 86 114 100 110M48.5 117C68 117 86 120 100 124M0 190C18 203 34 208 48.5 208';
-const BOOK_K = `<svg class="kz-bk-k" viewBox="0 0 100 213" preserveAspectRatio="none" aria-hidden="true"><path d="${K_D}"/><path class="kz-gl" d="${K_D}"/></svg>`;
+/* ---------- меню Café de Persik: папка в твердой обложке листается сама; рядом 3D-рендер ---------- */
+// Меню перерисовано 31.12 как винная карта: синяя матовая обложка, название и рамка — серебряной фольгой, узор — выборочным
+// глянцевым лаком (рисунок тон в тон, по нему проезжает блик — градиент kzGloss); внутри светлая бумага, названия блюд прямым,
+// «чем подано» — курсивом под ними. Вместо нарисованного кота — виньетка-усы (WHISK). Все размеры — от ширины страницы --pw
 // градиент блика — один на кейс: страницы книжки собираются из копий шаблонов
 const GLOSS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="kzGloss" x1="-1" y1="0" x2="0" y2=".6">
     <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/>
-    <stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    <stop offset=".5" stop-color="#fff" stop-opacity=".36"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
     <animate attributeName="x1" values="-1;1.2;1.2" keyTimes="0;.6;1" dur="5.5s" repeatCount="indefinite"/>
     <animate attributeName="x2" values="0;2.2;2.2" keyTimes="0;.6;1" dur="5.5s" repeatCount="indefinite"/>
   </linearGradient></defs></svg>`;
+// узор локации (волна из ромбов) на нижней половине обложки, как в макете из презентации
 function bookPat(){
   let d = '';
   for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) {
@@ -318,22 +322,32 @@ function bookPat(){
   }
   return `<svg class="kz-bk-pat" viewBox="0 0 100 213" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/><path class="kz-gl" d="${d}"/></svg>`;
 }
-const BOOK_CAT = `<svg class="kz-bk-cat" viewBox="0 0 120 160" aria-hidden="true"><path d="M20 60L26 14 50 40M100 60L94 14 70 40M18 74C18 44 38 36 60 36S102 44 102 74 84 112 60 112 18 104 18 74ZM30 66h24v10c0 6-24 6-24 0zM66 66h24v10c0 6-24 6-24 0zM54 70h12M46 92c6-6 10-6 14 0 4-6 8-6 14 0M60 112v8M44 124l16-8 16 8-16 8zM30 112c-8 20-10 36-6 48M90 112c8 20 10 36 6 48"/></svg>`;
-function menuHTML(c){
-  const col = list => list.map(([h, items]) => `<section><h4>${esc(h)}</h4>${items.map(t => `<p>${H.T(t)}</p>`).join('')}</section>`).join('');
-  const pages = {
-    front: `<div class="kz-bk-page kz-bk-front">${BOOK_K}<span class="kz-bk-vk"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" d="${VK}"/></svg></span><h3>${esc(c.title).replace(' de ', '<br>de ')}</h3></div>`,
-    col1: `<div class="kz-bk-page kz-bk-col">${col(c.cols[0])}</div>`,
-    col2: `<div class="kz-bk-page kz-bk-col">${BOOK_CAT}${col(c.cols[1])}</div>`,
-    back: `<div class="kz-bk-page kz-bk-back">${bookPat()}</div>`,
+// виньетка: нос и усы — по три волоска в стороны
+const WHISK = `<svg class="kz-bk-wh" viewBox="0 0 120 36" aria-hidden="true"><path class="kz-bk-wn" d="M60 23.2l-5.4-7.6c-.6-.8 0-1.9 1-1.9h8.8c1 0 1.6 1.1 1 1.9z"/><path class="kz-bk-wl" d="M47.5 15.4L9 5.5M46.5 18.9H4M47.5 22.4L9 32.3M72.5 15.4L111 5.5M73.5 18.9H116M72.5 22.4L111 32.3"/></svg>`;
+// страницы меню: обложка, две внутренние, оборот. Отдается наружу — по этим же страницам собраны текстуры для рендера
+export function menuPages(c){
+  // последние два слова строки держатся вместе: на узкой странице одно слово не остается на строке одно
+  const t = s => H.T(String(s).replace(/ (?=[^ ]*$)/, '\u00A0'));
+  const dish = d => Array.isArray(d) ? `<p><b>${t(d[0])}</b><i>${t(d[1])}</i></p>` : `<p><b>${t(d)}</b></p>`;
+  const col = list => list.map(([h, items]) => `<section><h4>${esc(h)}</h4>${items.map(dish).join('')}</section>`).join('');
+  return {
+    front: `<div class="kz-bk-page kz-bk-front">${bookPat()}<i class="kz-bk-fr"></i><span class="kz-bk-vk"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" d="${VK}"/></svg></span>
+      <div class="kz-bk-ttl"><h3>${esc(c.title).replace(' de ', '<br><em>de</em> ')}</h3><div class="kz-bk-sub"><span>${c.word ? H.T(c.word) : ''}</span>${WHISK}</div></div></div>`,
+    col1: `<div class="kz-bk-page kz-bk-col l">${col(c.cols[0])}${WHISK}</div>`,
+    col2: `<div class="kz-bk-page kz-bk-col r">${col(c.cols[1])}</div>`,
+    back: `<div class="kz-bk-page kz-bk-back">${bookPat()}<i class="kz-bk-fr"></i>${WHISK}</div>`,
   };
+}
+function menuHTML(c){
+  const pages = menuPages(c);
   return `<div class="kz-menu" data-fit="menu" data-rv>
     <div class="kz-book">${GLOSS}
       <div class="kz-book-stage" tabindex="0" role="region" aria-roledescription="меню" aria-label="${esc(c.title)}">
         <div hidden>${Object.entries(pages).map(([k, h]) => `<template data-k="${k}">${h}</template>`).join('')}</div>
       </div>
     </div>
-    ${c.render ? `<button class="kz-bk-render" aria-label="Увеличить">${pic(c.render, '60vw')}</button>` : ''}
+    ${c.render ? `<button class="kz-bk-render" aria-label="Увеличить">${
+      pic(c.render, '42vw').replace(/data-full="[^"]*"/, `data-full="${c.renderFull || c.render}"`)}</button>` : ''}
   </div>`;
 }
 // Прототип листания: меню перелистывается само по кругу, пока оно на экране, без кнопок.
@@ -347,11 +361,31 @@ function liveMenu(box, c){
   let wide = null, cur = 0, leaves = [], timer = 0, on = false, k = 0;
   // сколько держать каждую страницу: разворот читают дольше
   const PLAN = { wide: [[0, 3000], [1, 5200], [2, 3000], [1, 5200]], narrow: [[0, 2600], [1, 3800], [2, 3800], [3, 2600]] };
+  // Две страницы рядом — когда обе встают в полную ширину (2 × 330): тогда мелкий текст меню не мельче 16 px.
+  // Уже — страницы по одной. У текста там нижний предел 16 px, поэтому на самых узких телефонах страница растет в высоту;
+  // чтобы книжка при листании не прыгала, всем страницам ставится высота самой высокой (--ph).
+  // Исключение — невысокое окно на компьютере (уже 868 px по высоте): одна страница в полный размер в экран не встанет,
+  // там остается разворот-картинка, уменьшенный под высоту экрана (как и на широком невысоком экране)
+  const level = () => {
+    stage.style.removeProperty('--ph');
+    if (wide !== false) return;
+    const probe = document.createElement('div');
+    probe.className = 'kz-bk-spread';
+    probe.style.cssText = 'position:absolute;left:0;top:0;display:block;visibility:hidden;pointer-events:none';
+    probe.innerHTML = singles.map(tpl).join('');
+    stage.appendChild(probe);
+    const h = Math.max(...[...probe.children].map(x => x.getBoundingClientRect().height));
+    probe.remove();
+    stage.style.setProperty('--ph', Math.ceil(h) + 'px');
+  };
+  let lastW = 0;
   const layout = () => {
-    const w = stage.clientWidth >= 500;
+    const w = stage.clientWidth >= 674 || (stage.clientWidth >= 500 && innerHeight < 868);
+    if (stage.clientWidth !== lastW) { lastW = stage.clientWidth; if (w === wide) level(); }
     if (w === wide) return;
     wide = w; cur = 0; k = 0; fresh = true;
     stage.querySelectorAll('.kz-bk3d, .kz-bk-spread').forEach(x => x.remove());
+    level();
     if (w) {
       stage.insertAdjacentHTML('beforeend', `<div class="kz-bk3d">
         <div class="kz-bk-leaf"><div class="kz-bk-face">${tpl('front')}</div><div class="kz-bk-face kz-bk-rev">${tpl('col1')}</div></div>
@@ -405,19 +439,103 @@ function liveMenu(box, c){
   zoom(box, '.kz-bk-render img');
   layout();
   addEventListener('resize', layout);
+  document.fonts?.ready.then(level);   // со своим шрифтом строки другой длины — высоту страниц меряем заново
   // без анимаций — сразу разворот, и ничего не листается
   if (still()) { if (wide) book(1, true); else { stage.querySelector('.kz-bk-spread').remove(); stage.insertAdjacentHTML('beforeend', `<div class="kz-bk-spread">${tpl('col1')}</div>`); } return; }
   // листает, когда меню видно хотя бы на треть
   new IntersectionObserver(([e]) => { on = e.isIntersecting; run(); }, { threshold: .3 }).observe(stage);
 }
 
+/* ---------- галерея в конце локации: все рендеры и все фото целиком ---------- */
+// Мозаика из рядов: картинки не обрезаны, в ряду у всех одна высота, ряд занимает всю ширину блока. Сначала рендеры
+// (у Дома блогеров — варианты), потом фото с площадки, у каждой группы свое название. Нажатие — крупно: листается подряд
+// через всю галерею, внизу подпись, что это — рендер, вариант или фото. Картинка в данных — [файл, пропорции, своя подпись]
+function galleryHTML(c){
+  return `<div class="kz-gal">${c.groups.map(g => `<section class="kz-gal-group" data-rv>
+    <h3 class="kz-gal-name">${H.T(g.name)}</h3>
+    <div class="kz-gal-rows">${g.items.map(([src, r], i) =>
+      `<button class="kz-gal-it" style="--r:${r};--rn:${ratioNum(r).toFixed(4)};--i:${Math.min(i, 11)}" data-rn="${ratioNum(r).toFixed(4)}" aria-label="Увеличить">${pic(src, '300px')}</button>`).join('')}</div>
+  </section>`).join('')}</div>`;
+}
+// Какие картинки в каком ряду: высота каждого ряда должна быть как можно ближе к желаемой (T); ряд ниже желаемого хуже, чем выше —
+// мелкие картинки смотреть труднее. При равных раскладках крупный ряд идет первым
+function galleryRows(rs, W, gap, T){
+  const n = rs.length, pre = [0];
+  rs.forEach(r => pre.push(pre[pre.length - 1] + r));
+  const cost = (i, j, a) => {
+    const sum = pre[j] - pre[i], d = Math.log((W - gap * (j - i - 1)) / sum / T);
+    return d * d * (d < 0 ? 1.6 : 1) + 1e-4 * sum / a;
+  };
+  const best = [], cut = [];
+  for (let a = 0; a <= n; a++) { best.push(Array(n + 1).fill(Infinity)); cut.push(Array(n + 1).fill(0)); }
+  best[0][0] = 0;
+  for (let a = 1; a <= n; a++) for (let j = a; j <= n; j++) for (let i = a - 1; i < j; i++) {
+    if (best[a - 1][i] === Infinity) continue;
+    const v = best[a - 1][i] + cost(i, j, a);
+    if (v < best[a][j]) { best[a][j] = v; cut[a][j] = i; }
+  }
+  let k = 1;
+  for (let a = 2; a <= n; a++) if (best[a][n] < best[k][n]) k = a;
+  const rows = [];
+  for (let a = k, j = n; a > 0; a--) { const i = cut[a][j]; rows.unshift([i, j]); j = i; }
+  return rows;
+}
+function liveGallery(box, c){
+  const root = box.querySelector('.kz-gal');
+  const groups = [...root.querySelectorAll('.kz-gal-rows')].map(el => ({ el, its: [...el.querySelectorAll('.kz-gal-it')], key: '' }));
+  const imgs = [...root.querySelectorAll('.kz-gal-it img')];
+  const caps = c.groups.flatMap(g => g.items.map(it => it[2] || g.cap || ''));
+  imgs.forEach((im, i) => im.parentNode.addEventListener('click', () => H.openViewer(imgs.map(x => x.dataset.full), i, imgs, caps)));
+  // желаемая высота ряда: на компьютере в ряду три-четыре картинки, на планшете две-три,
+  // на телефоне горизонтальные стоят парой, вертикальные — по три (галерея — обзор, крупно — по нажатию)
+  const want = W => W < 520 ? W * .36 : W < 900 ? W * .28 : clamp(W * .205, 200, 270);
+  const lay = () => {
+    const W = root.clientWidth; if (!W) return;
+    const gap = parseFloat(getComputedStyle(groups[0].el).rowGap) || 8;
+    groups.forEach(g => {
+      const rows = galleryRows(g.its.map(b => +b.dataset.rn), W, gap, want(W)), key = rows.join('|');
+      if (key !== g.key) {
+        g.key = key;
+        const frag = document.createDocumentFragment();
+        rows.forEach(([i, j]) => { const row = document.createElement('div'); row.className = 'kz-gal-row'; g.its.slice(i, j).forEach(b => row.appendChild(b)); frag.appendChild(row); });
+        g.el.replaceChildren(frag);
+      }
+      // какую копию брать: легкой (900 px) хватает почти всем; полная — только самым крупным картинкам на компьютере
+      g.its.forEach(b => { b.firstElementChild.sizes = PHONE + Math.max(120, Math.round(b.offsetWidth / 1.2)) + 'px'; });
+    });
+  };
+  lay();
+  new ResizeObserver(lay).observe(root);
+}
+
+/* ================================================================
+   ДВОЕ РЯДОМ: два варианта одного и того же стоят по краям, заголовок и текст главы — между ними
+   ================================================================ */
+// Форма поваров. Комментарии Даши 31.12: «не нравятся переключатели… поставить просто двух детей слева и справа… а посередине
+// текст, объясняющий, в чем дело»; потом — «отодвинь девочку влево, а то она слишком близко к тексту… здесь вообще не нужен
+// серый фон… девочек приподнять вверх и поставить между ними общий текст… мягкую маску внизу». Поэтому у главы нет отдельной
+// шапки: блок сам ставит шапку (подпись, заголовок) и текст главы между фигурами. Оба варианта видны сразу, ничего не
+// переключается и не движется. Картинки — вырезки с прозрачным фоном (img), стоят прямо на странице, низ тает маской (CSS);
+// full — та же фигура на фоне студии, для просмотра крупно. Метки — в процентах картинки. cut — сколько процентов высоты
+// картинки видно на телефоне (там столбиком: шапка, первая картинка, текст, вторая — и первую можно показать короче).
+const duoHTML = (c, ch) => {
+  const fig = (it, i) => `<div class="kz-duo-fig kz-duo-${i ? 'b' : 'a'}"${it.cut ? ` style="--cut:${it.cut}"` : ''} data-rv><div class="kz-duo-in">
+    <button class="kz-duo-pic" aria-label="Увеличить">${pic(it.img, '40vw').replace(/data-full="[^"]*"/, `data-full="${it.full || it.img}"`).replace('alt=""', `alt="${esc(H.pick(it.alt || ''))}"`)}</button>${marksHTML(it.marks)}</div></div>`;
+  // порядок в разметке — как читается: шапка, первый вариант, текст, второй вариант (на телефоне они так и стоят столбиком)
+  return `<div class="kz-duo" data-fit="duo" style="--r:${c.ratio};--rn:${ratioNum(c.ratio).toFixed(4)}">
+  ${head({ label: ch.label, title: ch.title })}${fig(c.items[0], 0)}<p class="kz-text kz-duo-text" data-rv>${H.T(ch.text)}</p>${fig(c.items[1], 1)}</div>`;
+};
+const liveDuo = box => zoom(box, '.kz-duo-pic img');
+
 // порядок здесь — порядок блоков внутри главы
 const KINDS = {
+  duo:      [duoHTML, liveDuo],
   pair:     [pairHTML, livePair],
   callouts: [calloutsHTML, liveCallouts],
   frame:    [frameHTML, box => liveFrame(box.querySelector('.kz-fr'))],
   menu:     [menuHTML, liveMenu],
   sheet:    [sheetHTML, liveSheet],
+  gallery:  [galleryHTML, liveGallery],
 };
 
 /* ================================================================
@@ -430,8 +548,9 @@ const navHTML = places => places.map(pl => `<button class="kz-tab" data-go="${pl
 function placeHTML(pl){
   const chs = pl.chapters.map(ch => {
     const ks = Object.keys(KINDS).filter(x => ch[x]);
-    return `<section class="kz-ch" data-kind="${ks[0] || ''}"><div class="wrap">${head(ch)}</div>${ks.map(k => {
-      return `<div class="wrap"><div class="kz-viz kz-viz-${k}">${KINDS[k][0](ch[k])}</div></div>`;
+    // у главы duo шапка стоит внутри самого блока, между фигурами
+    return `<section class="kz-ch" data-kind="${ks[0] || ''}">${ch.duo ? '' : `<div class="wrap">${head(ch)}</div>`}${ks.map(k => {
+      return `<div class="wrap"><div class="kz-viz kz-viz-${k}">${KINDS[k][0](ch[k], ch)}</div></div>`;
     }).join('')}</section>`;
   }).join('');
   return `<div class="kz-place kz-place-${pl.key}" data-place="${pl.key}">

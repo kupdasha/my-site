@@ -80,6 +80,52 @@
 }
 @media (max-width:340px){.kz-mk b{padding:5px 7px 6px}}   /* самый узкий телефон: три плашки в кадре шириной 288 px */
 
+/* ---------- двое рядом: два варианта в одном блоке, текст между ними (форма поваров) ---------- */
+/* двое рядом (форма поваров): своего фона у блока нет — фигуры-вырезки стоят прямо на странице по краям сетки, подняты
+   к заголовку, заголовок и текст главы — между ними (колонки 5–8), низ фигур тает в страницу. Три раскладки по ширине
+   блока: от 880 px — фигура, шапка с текстом, фигура; 560–879 — шапка, двое рядом, текст; уже 560 — столбиком: шапка,
+   первая фигура (не вся: --cut), текст, вторая. Фигура занимает 74% ширины своей картинки (от 13% до 87%) */
+.kz-viz-duo{container:kzduo / inline-size}
+.kz-duo{position:relative;
+  --c4:calc(33.333cqw - var(--kz-col) * .667);                      /* четыре колонки сетки из двенадцати */
+  --m:calc((100vw - 100cqw) / 2);                                   /* поле страницы */
+  --e:clamp(0px,calc(var(--m) - 48px),40px);                        /* на широком экране фигуры чуть выходят в поля */
+  --top:56px;                                                       /* колпаки начинаются под подписью главы */
+  --w:min(calc(min(720px,var(--kz-fit) - 60px) * var(--rn)),calc(var(--c4) / .74));
+  --h:calc(var(--w) / var(--rn));
+  --m1:85%;--md:15%;                                                /* где начинается и сколько длится маска внизу */
+  /* левый край картинки: середина фигуры — посередине своих четырех колонок; дальше, чем позволяет плашка метки слева от лица, не пускаем */
+  --x:max(calc((var(--c4) - var(--e) - var(--w)) / 2),calc(178px - var(--m) - var(--w) * .404));
+  min-height:calc(var(--top) + var(--h))}
+.kz-duo .kz-head{position:relative;z-index:1;margin-bottom:18px;pointer-events:none}
+.kz-duo .kz-head>*{pointer-events:auto}
+.kz-duo-text{position:relative;z-index:1;margin:0 0 0 calc(33.333cqw + var(--kz-col) / 3);width:var(--c4);max-width:none;text-wrap:pretty}
+.kz-duo-fig{position:absolute;top:var(--top);width:var(--w)}
+.kz-duo-a{left:var(--x)}
+.kz-duo-b{right:var(--x)}
+.kz-duo-in{position:relative;width:100%;aspect-ratio:var(--r);container-type:inline-size}
+/* нажимается сама фигура (74% ширины), а не пустые края картинки: кнопка узкая, картинка в ней шире кнопки */
+.kz-duo-pic{position:absolute;left:13%;top:0;width:74%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.kz-duo-pic img{position:absolute;left:-17.568%;top:0;width:135.135%;max-width:none;height:100%;mix-blend-mode:normal;pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000 var(--m1),rgba(0,0,0,.7) calc(var(--m1) + var(--md) * .32),rgba(0,0,0,.32) calc(var(--m1) + var(--md) * .62),rgba(0,0,0,.09) calc(var(--m1) + var(--md) * .86),transparent calc(var(--m1) + var(--md)));
+  mask-image:linear-gradient(#000 var(--m1),rgba(0,0,0,.7) calc(var(--m1) + var(--md) * .32),rgba(0,0,0,.32) calc(var(--m1) + var(--md) * .62),rgba(0,0,0,.09) calc(var(--m1) + var(--md) * .86),transparent calc(var(--m1) + var(--md)))}
+/* заголовок не заходит на колпак правой фигуры (колпак — от 24,5% ширины картинки) */
+@container kzduo (min-width:880px){.kz-duo .kz-title{max-width:min(16ch,calc(66.667cqw - var(--kz-col) / 3 - var(--x) - var(--w) * .755 - 16px))}}
+@container kzduo (max-width:879px){
+  .kz-duo{--w:min(50cqw,calc((var(--kz-fit) - 40px) * var(--rn)));display:grid;grid-template-columns:1fr 1fr;min-height:0}
+  .kz-duo .kz-head{grid-area:1 / 1 / 2 / 3;margin-bottom:clamp(20px,4cqw,36px)}
+  .kz-duo-fig{position:relative;top:auto;left:auto;right:auto;justify-self:center}
+  .kz-duo-a{grid-area:2 / 1}.kz-duo-b{grid-area:2 / 2}
+  .kz-duo-text{grid-area:3 / 1 / 4 / 3;margin:18px 0 0;width:auto;max-width:38ch}
+}
+@container kzduo (max-width:559px){
+  .kz-duo{display:flex;flex-direction:column;--w:100cqw}
+  .kz-duo .kz-head{order:1;margin-bottom:8px}.kz-duo-a{order:2}.kz-duo-text{order:3}.kz-duo-b{order:4}
+  .kz-duo-fig{width:100%;height:calc(100cqw / var(--rn) * var(--cut,100) / 100);overflow:hidden}
+  .kz-duo-fig[style*="--cut"]{--m1:calc(var(--cut) * 1% - 14%);--md:14%}
+  .kz-duo-text{margin:6px 0 10px}
+}
+
 /* ================================================================
    ОДИН КАДР: картинка стоит на месте, состояние в ней меняется.
    Новое состояние проходит шторкой слева направо, по границе — линия
@@ -164,6 +210,8 @@ html.kc-hold .kz-tabx.on i{animation-play-state:paused}
   .kz-nav{position:static;transform:none;flex:1;min-width:0;gap:5px;justify-content:flex-end}
   .kz-tab{flex:0 1 auto;min-width:0;height:40px;padding:0 13px 1px;font-size:16px;overflow:hidden;text-overflow:ellipsis}
 }
+/* самые узкие телефоны (320 px): названия локаций целиком, без многоточия */
+@media (max-width:350px){.kz-nav{gap:3px}.kz-tab{padding:0 7px 1px;letter-spacing:-.015em}}
 
 /* ================================================================
    НАЧАЛО ЛОКАЦИИ: название, три факта, лента фото с площадки.
@@ -250,6 +298,25 @@ html.kc-hold .kz-tabx.on i{animation-play-state:paused}
 .kz-sheet-it:hover img{transform:scale(1.04)}
 @media (max-width:760px){.kz-sheet{grid-template-columns:repeat(3,minmax(0,1fr))}.kz-sheet-it:first-child{grid-column:1 / -1;aspect-ratio:3/2}}
 
+/* ---------- галерея в конце локации: все рендеры и все фото целиком. Мозаика из рядов: картинки не обрезаны,
+   в ряду у всех одна высота (ширина — по пропорциям, --rn), ряд занимает всю ширину. Ряды собирает kidz.js ---------- */
+.kz-gal{--kz-gg:clamp(6px,.8vw,12px)}
+.kz-gal-group+.kz-gal-group{margin-top:clamp(40px,4.6vw,68px)}
+.kz-gal-name{border-top:1px solid var(--ink);padding-top:14px;margin-bottom:clamp(18px,2vw,28px);font-weight:500;font-size:clamp(22px,2vw,30px);line-height:1.12}
+.kz-gal-rows,.kz-gal-row{display:flex;gap:var(--kz-gg)}
+.kz-gal-rows{flex-direction:column}
+.kz-gal-row{align-items:flex-start}
+.kz-gal-it{position:relative;display:block;flex:var(--rn,1.5) 1 0%;min-width:0;padding:0;aspect-ratio:var(--r,3/2);overflow:hidden;border-radius:var(--kz-r);cursor:zoom-in;
+  background:var(--soft);box-shadow:0 0 0 1px var(--line)}
+.kz-gal-it img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;transition:transform 1.4s var(--kz-out)}
+.kz-gal-it:hover img{transform:scale(1.03)}
+/* название группы появляется сразу, картинки — по очереди */
+.kz-gal-group[data-rv]{opacity:1;transform:none}
+.kz-gal-name,.kz-gal-it{opacity:0;transition:opacity .9s var(--kz-out),transform 1.1s var(--kz-out)}
+.kz-gal-it{transform:translateY(18px);transition-delay:calc(.08s + var(--i,0) * .045s)}
+.kz-gal-group.in .kz-gal-name,.kz-gal-group.in .kz-gal-it{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.kz-gal-name,.kz-gal-it{opacity:1;transform:none;transition:none}}
+
 /* картины для стены коллажом справа от заголовка главы */
 .kz-head.has-aside .kz-title{grid-column:5 / span 5}
 .kz-aside{grid-column:10 / -1;grid-row:1 / span 2;position:relative;align-self:start;padding-bottom:22%;margin-bottom:-8%}
@@ -263,8 +330,6 @@ html.kc-hold .kz-tabx.on i{animation-play-state:paused}
   .kz-aside-pic:first-child,.kz-aside-pic+.kz-aside-pic{position:static;width:auto;margin:0;box-shadow:none}}
 
 /* ---------- меню Café de Persik: книжка слева, 3D-рендер справа; оба предмета стоят прямо на странице ---------- */
-@font-face{font-family:"PT Serif";src:url(fonts/PTSerif-400.woff) format("woff");font-weight:400;font-display:swap}
-@font-face{font-family:"PT Serif";src:url(fonts/PTSerif-700.woff) format("woff");font-weight:700;font-display:swap}
 .kz-menu{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--kz-col);align-items:center}
 .kz-book{grid-column:1 / span 7;padding:8px 0 36px}
 .kz-book-stage{display:flex;justify-content:center;container-type:inline-size;perspective:2400px;outline:none;user-select:none;-webkit-user-select:none;
@@ -291,38 +356,58 @@ html.kc-hold .kz-tabx.on i{animation-play-state:paused}
 .kz-bk-spread.out-r{transform:rotateY(80deg);opacity:0}
 .kz-bk-spread.in-r{transform:rotateY(80deg);opacity:0;transition:none}
 .kz-bk-spread.in-l{transform:rotateY(-80deg);opacity:0;transition:none}
-/* на телефоне страница целиком помещается в экран под меню локаций */
-.kz-bk-spread .kz-bk-page{--sw:min(100cqw,330px,calc((100svh - 190px) / 2.128));width:var(--sw);min-height:calc(var(--sw) * 2.128)}
-.kz-bk-page{position:relative;background:#0077FF;color:#fff;overflow:hidden;font-family:"PT Serif",var(--font-read);text-align:left}
-.kz-bk-k,.kz-bk-pat{position:absolute;inset:0;width:100%;height:100%}
+/* --pw — ширина страницы, от нее все размеры меню; --fb, --fi, --fw — кегли блюда, «чем подано» и слова «меню».
+   Разворот (две страницы рядом) — картинка меню: все размеры пропорциональны странице, при 330 px мелкий текст — 16–17 px.
+   Страницы по одной (телефон): страница 311–330 px, у текста нижний предел 16 px; на телефоне уже 345 px страница уже,
+   текст остается 16 px, страница растет в высоту (--ph — высота самой высокой страницы, ставит kidz.js) */
+.kz-bk-page{position:relative;overflow:hidden;text-align:left;letter-spacing:0;font-family:var(--font-read);--mb:#0077FF;--paper:#FAF8F3;--mink:#101B33;--foil:#E9EEF6;
+  --fb:calc(var(--pw) * .0515);--fi:calc(var(--pw) * .0485);--fw:calc(var(--pw) * .05)}
+.kz-bk-spread .kz-bk-page{--sw:min(100cqw,330px,max(311px,calc((100svh - 190px) / 2.128)));--pw:var(--sw);flex:none;width:var(--sw);min-height:max(calc(var(--sw) * 2.128),var(--ph,0px));
+  --fb:max(16px,calc(var(--pw) * .0515));--fi:max(16px,calc(var(--pw) * .0485));--fw:max(16px,calc(var(--pw) * .05))}
+.kz-bk-front,.kz-bk-back{background:var(--mb);color:#fff}
+/* внутри — светлая бумага, наклеенная на синий картон обложки: по трем внешним краям виден загнутый синий край */
+.kz-bk-col{background:var(--paper);color:var(--mink);border:calc(var(--pw) * .026) solid var(--mb)}
+.kz-bk-face:not(.kz-bk-rev) .kz-bk-col,.kz-bk-col.r{border-left-width:0}
+.kz-bk-rev .kz-bk-col,.kz-bk-col.l{border-right-width:0}
 /* матовая бумага: мягкий свет сверху справа, книзу чуть темнее */
-.kz-bk-page::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(200deg,rgba(255,255,255,.14),rgba(255,255,255,0) 42%,rgba(0,10,40,.14))}
-/* обложки в черной рамке, как на визуализации */
-.kz-bk-front::after,.kz-bk-back::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 0 calc(var(--pw, 300px) * .032) #161A24}
-.kz-bk-spread .kz-bk-front::after,.kz-bk-spread .kz-bk-back::after{box-shadow:inset 0 0 0 10px #161A24}
-/* глянец: по узору проезжает блик */
+.kz-bk-page::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(200deg,rgba(255,255,255,.09),rgba(255,255,255,0) 44%,rgba(0,10,40,.1))}
+.kz-bk-col::before{background:linear-gradient(200deg,rgba(255,255,255,.55),rgba(255,255,255,0) 40%,rgba(16,27,51,.03))}
+/* выборочный лак: узор тон в тон, по нему проезжает блик */
+.kz-bk-pat{position:absolute;inset:0;width:100%;height:100%}
+.kz-bk-pat path{fill:#006DF5}
 .kz-bk-pat .kz-gl{fill:url(#kzGloss)}
-.kz-bk-k .kz-gl{stroke:url(#kzGloss)}
-.kz-bk-k path{fill:none;stroke:#0066F5;stroke-width:3.2;vector-effect:non-scaling-stroke}
-.kz-bk-k path:first-child{stroke-width:10}
-.kz-bk-pat path{fill:#0066F5}
-.kz-bk-vk{position:absolute;left:12%;top:6.5%;width:16.5%}
+/* серебряная фольга: тонкая рамка, название, линейка, усы */
+.kz-bk-fr{position:absolute;inset:calc(var(--pw) * .055);border:max(1px,calc(var(--pw) * .0035)) solid var(--foil);opacity:.9;pointer-events:none}
+.kz-bk-vk{position:absolute;left:13%;top:7.4%;width:13.5%}
 .kz-bk-vk svg{display:block;width:100%}
-.kz-bk-front h3{position:absolute;left:12%;right:6%;top:21%;font-weight:700;font-size:calc(var(--pw) * .135);line-height:1.12;letter-spacing:.01em}
-.kz-bk-spread .kz-bk-front h3{font-size:clamp(34px,13cqw,46px)}
-.kz-bk-col{padding:10% 6% 7% 10%}
-.kz-bk-col section+section{margin-top:9%}
-.kz-bk-col h4{font-weight:700;font-size:calc(var(--pw) * .073);white-space:nowrap;line-height:1.1;margin:0 0 5.5%}
-.kz-bk-col p{font-size:calc(var(--pw) * .0485);line-height:1.25;margin:0 0 3.4%;color:rgba(255,255,255,.88)}
-.kz-bk-spread .kz-bk-col h4{font-size:22px}
-.kz-bk-spread .kz-bk-col p{font-size:16px}
-.kz-bk-cat{position:absolute;right:0;bottom:2%;width:42%;fill:none;stroke:#2A8BFF;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
-/* рендер на чисто белом: на светлой странице он «умножается» на бумагу — прямоугольника не видно, остаются меню и его тень.
-   Картинка шире своей колонки: пустые белые поля рендера уходят под соседей и за край */
-.kz-bk-render{grid-column:8 / -1;position:relative;display:block;padding:0;height:calc(var(--pw-h,min(var(--kz-fit),700px)));cursor:zoom-in}
-.kz-bk-render img{position:absolute;left:50%;top:50%;width:215%;max-width:none;height:auto;transform:translate(-51.5%,-50%);mix-blend-mode:multiply;pointer-events:none;
-  -webkit-mask-image:linear-gradient(to right,transparent 18%,#000 30%,#000 74%,transparent 90%),linear-gradient(to bottom,#000 84%,transparent 98%);-webkit-mask-composite:source-in;
-  mask-image:linear-gradient(to right,transparent 18%,#000 30%,#000 74%,transparent 90%),linear-gradient(to bottom,#000 84%,transparent 98%);mask-composite:intersect}
-:root[data-theme="dark"] .kz-bk-render{overflow:hidden;background:#fff;border-radius:var(--kz-r)}
-:root[data-theme="dark"] .kz-bk-render img{mix-blend-mode:normal}
-@media (max-width:900px){.kz-book,.kz-bk-render{grid-column:1 / -1}.kz-bk-render{height:auto;aspect-ratio:16/10;overflow:hidden}.kz-bk-render img{width:170%}}
+.kz-bk-ttl{position:absolute;left:13%;right:13%;top:20.5%}
+.kz-bk-ttl h3{margin:0;font-family:var(--font-read);font-weight:300;font-size:calc(var(--pw) * .168);line-height:1.02;letter-spacing:-.012em;color:var(--foil);
+  background:linear-gradient(104deg,#F8FAFD 0%,#D3DBE8 36%,#FFFFFF 50%,#C3CCDB 68%,#EEF2F8 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.kz-bk-ttl h3>em{font-style:italic}
+.kz-bk-sub{display:flex;align-items:center;justify-content:space-between;margin-top:calc(var(--pw) * .062);padding-top:calc(var(--pw) * .042);
+  border-top:max(1px,calc(var(--pw) * .0035)) solid var(--foil)}
+.kz-bk-sub>span{font-family:var(--font);font-weight:400;font-size:var(--fw);line-height:1;color:#fff}
+.kz-bk-wh{display:block;width:calc(var(--pw) * .25);overflow:visible}
+.kz-bk-wn{fill:var(--foil)}
+.kz-bk-wl{fill:none;stroke:var(--foil);stroke-width:calc(var(--pw) * .0035);stroke-linecap:round;vector-effect:non-scaling-stroke}
+.kz-bk-back>.kz-bk-wh{position:absolute;left:50%;top:27%;width:calc(var(--pw) * .3);transform:translateX(-50%)}
+/* внутри: раздел — курсивом в цвете бренда над тонкой линейкой; блюдо — прямым, «чем подано» — курсивом строкой ниже */
+.kz-bk-col{display:flex;flex-direction:column;padding:calc(var(--pw) * .094) calc(var(--pw) * .062) calc(var(--pw) * .075) calc(var(--pw) * .105)}
+.kz-bk-col section+section{margin-top:calc(var(--pw) * .082)}
+.kz-bk-col h4{margin:0 0 calc(var(--pw) * .04);padding-bottom:calc(var(--pw) * .032);border-bottom:1px solid rgba(16,27,51,.18);white-space:nowrap;
+  font-family:var(--font-read);font-style:italic;font-weight:300;font-size:calc(var(--pw) * .097);line-height:1.05;color:var(--mb)}
+.kz-bk-col p{margin:0 0 calc(var(--pw) * .021)}
+.kz-bk-col p:last-child{margin-bottom:0}
+.kz-bk-col p>b,.kz-bk-col p>i{display:block;font-family:var(--font-read);line-height:1.22;letter-spacing:-.008em}
+.kz-bk-col p>b{font-weight:400;font-size:var(--fb)}
+.kz-bk-col p>i{font-style:italic;font-weight:300;font-size:var(--fi);color:#5C6576}
+/* усы внизу левой страницы стоят в потоке: если страница выросла, они уезжают вниз и на последнее блюдо не наезжают */
+.kz-bk-col>.kz-bk-wh{flex:none;margin-top:auto;margin-bottom:calc(var(--pw) * .012);padding-top:calc(var(--pw) * .06);box-sizing:content-box;width:calc(var(--pw) * .2)}
+.kz-bk-col>.kz-bk-wh .kz-bk-wn{fill:var(--mb)}
+.kz-bk-col>.kz-bk-wh .kz-bk-wl{stroke:var(--mb)}
+/* рендер меню (Blender, исходники/kidz-menu) — с прозрачным фоном: меню и его тень стоят прямо на странице, без подложки.
+   Крупно по нажатию открывается он же на белом (renderFull): у просмотра фон темный */
+.kz-bk-render{grid-column:8 / -1;align-self:center;display:block;padding:0;cursor:zoom-in}
+.kz-bk-render img{display:block;width:100%;height:auto;aspect-ratio:2000/1880;mix-blend-mode:normal;pointer-events:none}
+@media (min-width:1101px){.kz-bk-render img{width:112%;max-width:none;margin-left:-10%}}
+@media (max-width:900px){.kz-book,.kz-bk-render{grid-column:1 / -1}.kz-bk-render{width:min(100%,560px);margin:0 auto}}
