@@ -63,13 +63,13 @@
 .yd-f{transform:translateZ(33cqw);background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 .4cqw,rgba(255,255,255,0) .4cqw 1.2cqw),linear-gradient(180deg,#ff5411,#fc4505)}
 .yd-l{transform:rotateY(-90deg) translateZ(33cqw);background:repeating-linear-gradient(90deg,rgba(0,0,0,.04) 0 .4cqw,rgba(0,0,0,0) .4cqw 1.2cqw),linear-gradient(90deg,#e62800,#f43300)}
 .yd-r{transform:rotateY(90deg) translateZ(33cqw);background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 .4cqw,rgba(255,255,255,0) .4cqw 1.2cqw),linear-gradient(90deg,#ff6630,#ff7642)}
-/* крышка закрыта (просьба 31.12): светлая грань со швом между клапанами; у радостной коробки на время прыжка открывается темное нутро */
-.yd-cube .yd-t{transform:rotateX(90deg) translateZ(33cqw);background-color:#ff7440;background-image:linear-gradient(0deg,rgba(0,0,0,0) 48.6%,rgba(150,24,0,.6) 48.6% 51.4%,rgba(0,0,0,0) 51.4%),linear-gradient(90deg,#ff6a33,#ff8452)}
-/* клапаны: в покое сложены внутрь и не видны, у радостной коробки распахиваются */
-.yd-cube :is(.yd-k,.yd-fl,.yd-fr){backface-visibility:visible;-webkit-backface-visibility:visible;background:linear-gradient(180deg,#ff6a2c,#f84a0c);opacity:0}
-.yd-cube .yd-k{height:20cqw;top:-20cqw;transform-origin:50% 100%;transform:translateZ(-33cqw) rotateX(-170deg)}
-.yd-cube .yd-fl{width:17cqw;left:-17cqw;transform-origin:100% 50%;transform:rotateX(90deg) translateZ(33cqw) rotateY(-100deg)}
-.yd-cube .yd-fr{width:17cqw;left:100%;transform-origin:0 50%;transform:rotateX(90deg) translateZ(33cqw) rotateY(100deg)}
+/* крышка закрыта (просьба 31.12): два клапана лежат сверху и сходятся швом посередине, под ними темное нутро;
+   у радостной коробки они распахиваются в стороны от своих ребер, сзади поднимается третий */
+.yd-cube .yd-t{transform:rotateX(90deg) translateZ(32.5cqw);background:linear-gradient(90deg,#9c0b00,#d42600)}
+.yd-cube :is(.yd-k,.yd-fl,.yd-fr){backface-visibility:visible;-webkit-backface-visibility:visible}
+.yd-cube .yd-k{height:20cqw;top:-20cqw;transform-origin:50% 100%;transform:translateZ(-33cqw) rotateX(-170deg);opacity:0;background:linear-gradient(180deg,#ff6a2c,#f84a0c)}
+.yd-cube .yd-fl{width:32.7cqw;left:-32.7cqw;transform-origin:100% 50%;transform:rotateX(90deg) translateZ(33cqw) rotateY(180deg);background:linear-gradient(90deg,#ff7e4a,#ff6c36)}
+.yd-cube .yd-fr{width:32.7cqw;left:100%;transform-origin:0 50%;transform:rotateX(90deg) translateZ(33cqw) rotateY(-180deg);background:linear-gradient(90deg,#ff7a45,#ff8a58)}
 .yd-f svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .yd-eye,.yd-smile,.yd-lw{fill:#f7f5f3}
 .yd-ld{fill:#8a1503}
@@ -124,7 +124,6 @@
 [data-mood="glad"] .yd-hopper{animation-name:yd-glad-hop;animation-duration:6.4s}
 [data-mood="glad"] .yd-smile{animation-name:yd-glad-smile;animation-duration:6.4s}
 [data-mood="glad"] .yd-eye{animation-name:yd-glad-eye;animation-duration:6.4s}
-[data-mood="glad"] .yd-t{animation-name:yd-glad-t;animation-duration:6.4s;animation-timing-function:step-end}
 [data-mood="glad"] .yd-k{animation-name:yd-glad-k;animation-duration:6.4s}
 [data-mood="glad"] .yd-fl{animation-name:yd-glad-fl;animation-duration:6.4s}
 [data-mood="glad"] .yd-fr{animation-name:yd-glad-fr;animation-duration:6.4s}
@@ -132,10 +131,9 @@
 @keyframes yd-glad-hop{0%,10%,40%,100%{transform:none}16%{transform:scale(1.08,.88)}24%{transform:translateY(-10cqw) scale(.95,1.08)}32%{transform:scale(1.05,.94)}50%{transform:rotate(-6deg)}60%{transform:rotate(5deg)}70%{transform:none}}
 @keyframes yd-glad-smile{0%,18%,78%,100%{transform:none}26%,70%{transform:scale(1.12,1.9)}}
 @keyframes yd-glad-eye{0%,10%,22%,100%{transform:none}16%{transform:scale(1,.6)}26%,70%{transform:translateY(-3px)}}
-@keyframes yd-glad-t{0%,81%,100%{background-image:linear-gradient(0deg,rgba(0,0,0,0) 48.6%,rgba(150,24,0,.6) 48.6% 51.4%,rgba(0,0,0,0) 51.4%),linear-gradient(90deg,#ff6a33,#ff8452)}19%{background-image:linear-gradient(90deg,#9c0b00,#d42600)}}
-@keyframes yd-glad-k{0%,18%,82%,100%{opacity:0;transform:translateZ(-33cqw) rotateX(-170deg)}19%,81%{opacity:1}26%,34%,74%{opacity:1;transform:translateZ(-33cqw) rotateX(-8deg)}30%{opacity:1;transform:translateZ(-33cqw) rotateX(8deg)}}
-@keyframes yd-glad-fl{0%,18%,82%,100%{opacity:0;transform:rotateX(90deg) translateZ(33cqw) rotateY(-100deg)}19%,81%{opacity:1}26%,34%,74%{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(42deg)}30%{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(24deg)}}
-@keyframes yd-glad-fr{0%,18%,82%,100%{opacity:0;transform:rotateX(90deg) translateZ(33cqw) rotateY(100deg)}19%,81%{opacity:1}26%,34%,74%{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(-42deg)}30%{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(-24deg)}}
+@keyframes yd-glad-k{0%,20%,80%,100%{opacity:0;transform:translateZ(-33cqw) rotateX(-170deg)}21%,79%{opacity:1}28%,34%,74%{opacity:1;transform:translateZ(-33cqw) rotateX(-8deg)}31%{opacity:1;transform:translateZ(-33cqw) rotateX(6deg)}}
+@keyframes yd-glad-fl{0%,17%,84%,100%{transform:rotateX(90deg) translateZ(33cqw) rotateY(180deg)}26%,34%,74%{transform:rotateX(90deg) translateZ(33cqw) rotateY(62deg)}30%{transform:rotateX(90deg) translateZ(33cqw) rotateY(48deg)}}
+@keyframes yd-glad-fr{0%,17%,84%,100%{transform:rotateX(90deg) translateZ(33cqw) rotateY(-180deg)}26%,34%,74%{transform:rotateX(90deg) translateZ(33cqw) rotateY(-62deg)}30%{transform:rotateX(90deg) translateZ(33cqw) rotateY(-48deg)}}
 
 /* ---------- планшет и телефон ---------- */
 /* пять этапов в ряд уже не помещаются без переносов по слогам: линия идет сверху вниз слева, этапы — строками */
@@ -178,9 +176,8 @@
   [data-mood="laugh"] .yd-laugh{opacity:1;transform:none}
   [data-mood="glad"] .yd-cube{transform:rotateX(-7deg) rotateY(-3deg)}
   [data-mood="glad"] .yd-smile{transform:scale(1.12,1.9)}
-  [data-mood="glad"] .yd-t{background-image:linear-gradient(90deg,#9c0b00,#d42600)}
   [data-mood="glad"] .yd-k{opacity:1;transform:translateZ(-33cqw) rotateX(-8deg)}
-  [data-mood="glad"] .yd-fl{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(42deg)}
-  [data-mood="glad"] .yd-fr{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(-42deg)}
+  [data-mood="glad"] .yd-fl{transform:rotateX(90deg) translateZ(33cqw) rotateY(62deg)}
+  [data-mood="glad"] .yd-fr{transform:rotateX(90deg) translateZ(33cqw) rotateY(-62deg)}
 }
 }
