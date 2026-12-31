@@ -206,7 +206,8 @@
 .cl-album-v video{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
 .cl-album-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,48px);margin-top:clamp(24px,3vw,40px)}
 .cl-album-more p{font-family:var(--font-read);font-size:clamp(18px,1.5vw,22px);line-height:1.45;max-width:40ch}
-.cl-album-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(24px,3vw,40px)}
+/* отступ от текста больше, чем между видео и текстом: кнопки стояли слишком близко к абзацам (просьба 31.12) */
+.cl-album-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(40px,4.4vw,64px)}
 /* при наведении кнопка площадки берет цвет самого сервиса (просьба 30.12): VK — синий, Яндекс Музыка — желтый, Apple Music — красный;
    площадка определяется по адресу ссылки; в дружеской версии ножки перекрашиваются вместе с кнопкой */
 :root .cl-album-links .btn[href*="vk.ru"]:hover,:root .cl-album-links .btn[href*="vk.com"]:hover{background:#0077FF;color:#FFFFFF}
