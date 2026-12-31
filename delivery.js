@@ -1,27 +1,25 @@
 /* ================================================================
    КЕЙС «ФОТОСТИЛЬ ДЛЯ ЯНДЕКС ДОСТАВКИ» (поле delivery у проекта)
 
-   Две живые вещи в спокойном макете:
+   Кейс собран обычными блоками галереи (проблема, задача, аудитория,
+   правила, машины, ESG, процесс, ретушь, лицо коробки). Этот модуль
+   добавляет к ним три живые вещи:
    1. Шапка — обложка отъезжает зумом в стену кадров. На компьютере и
       планшете стена 11 × 7 (36 мелких кадров из сетки превью и 9 крупных),
       на телефоне 5 × 7 (10 мелких и 5 крупных). Крупные открываются по нажатию.
-   2. «Путь кадра» ({ yd: 'route' } в gallery) — этапы работы линией
-      маршрута, как в приложении доставки: коробка едет от этапа к этапу,
-      рядом — настоящий материал этапа. Идет сам, пока не тронули:
-      нажатие на этап останавливает маршрут, на строку списка — и смену кадров.
-        gen    — один промт, разные сюжеты: кадры сменяются, начало промта печатается;
-        angle  — тот же герой в новых ракурсах;
-        format — один кадр в окнах трех форматов; чего не хватает — штриховка «дорисовка»;
-        up     — шторка «база / апскейл» на одном фрагменте;
-        ret    — шторка «исходник / ретушь» по деталям.
-      Шторка ходит сама, под курсором или пальцем идет за ним.
-   { yd: 'boxes' } — анимированные скетчи коробки: ролики грузятся и играют,
-   только когда подъезжают к экрану.
+   2. { yd: 'way' } в gallery — этапы процесса линией маршрута, как в
+      приложении доставки: черная коробка-маскот едет от этапа к этапу,
+      за ней линия чернеет, в конце — «доставлен». Идет сама, без кнопок.
+      Тексты этапов — delivery.way.
+   3. { yd: 'boxes' } — четыре коробки с эмоциями: нарисованы кодом
+      (куб на CSS-преобразованиях, лицо — SVG), фона нет.
 
-   Легкость: мелкие кадры стены — одна картинка-сетка (tiles.webp), у картинок
-   этапов есть копии -s (900 px) для телефона, этапы подгружаются по одному вперед.
-   Картинки — img/yandex (стена — img/yandex/wall), собирает
-   исходники/delivery-assets.py. Тексты — content.js, оформление — delivery.css.
+   Легкость: мелкие кадры стены — одна картинка-сетка (tiles.webp); у картинок
+   блоков, которые в ячейке заметно меньше своего размера, есть копии -s (SLIM):
+   телефон берет их, компьютер и планшет — по ширине ячейки, крупно по нажатию
+   открывается полная. Картинки — img/yandex
+   (стена — img/yandex/wall), собирает исходники/delivery-assets.py.
+   Тексты — content.js, оформление — delivery.css.
    ================================================================ */
 let H;   // помощники из app.js: T (типограф), pick, openViewer, base
 
@@ -39,8 +37,7 @@ function loadCSS(base){
 
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const PHONE = matchMedia('(max-width:700px)');
-// у картинок этапов есть легкая копия для телефона: имя-s.webp
-const lite = src => PHONE.matches ? src.replace(/\.webp$/, '-s.webp') : src;
+const NARROW = matchMedia('(max-width:900px)');   // линия этапов идет сверху вниз
 // пока на превью ставят комментарий, автосмена ждет
 const held = () => document.documentElement.classList.contains('kc-hold');
 
@@ -107,181 +104,135 @@ function mountWall(hero){
   PHONE.addEventListener('change', () => { if (hero.isConnected) { played = true; build(); } });
 }
 
-/* ---------- путь кадра ---------- */
+/* ---------- процесс: этапы линией маршрута, по линии едет коробка ---------- */
 // коробка-маскот Доставки: две стрелки и улыбка
 const BOX = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><g fill="none" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17v-6.4M8.3 13.3 11 10.6l2.7 2.7M21 17v-6.4M18.3 13.3 21 10.6l2.7 2.7"/><path d="M9 21.4c4 3.2 10 3.2 14 0"/></g></svg>';
-const ARROWS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>';
-// сколько длится один кадр этапа, мс
-const DUR = { gen: 3800, angle: 2600, format: 2800, up: 6400, ret: 5600 };
+const STAY = 1500, RIDE = 900, ARRIVED = 2400, FADE = 320;   // стоянка на этапе, переезд, стоянка в конце, растворение перед новым кругом, мс
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
-// у этапа без списка место под него остается пустым: на телефоне высота блока не должна прыгать
-const listHTML = s => `<div class="yd-list">${(s.items || []).map((it, k) => `<button class="yd-item" data-k="${k}" aria-pressed="false"><span>${H.T(it.name)}</span><i></i></button>`).join('')}</div>`;
-const sideHTML = s => `<div class="yd-pane">
-    <h3 class="yd-name">${H.T(s.title || s.name)}</h3>
-    <p class="yd-text">${H.T(s.text)}</p>
-    ${listHTML(s)}
-    <p class="yd-note"></p>
-  </div>`;
-// картинки этапов стоят в разметке сразу, но ленивые: плашка загрузки кейса их не ждет
-const curtainHTML = s => { const it = s.items ? s.items[0] : s; return `<div class="yd-cur" data-a="${it.a}" style="--ar:${it.ratio || 1.5}"><img class="yd-a" src="${lite(it.a)}" alt="" loading="lazy" draggable="false"><img class="yd-b" src="${lite(it.b)}" alt="" loading="lazy" draggable="false">
-    <i class="yd-div"><b>${ARROWS}</b></i>
-    <span class="yd-tag yd-l">${H.T(s.labels[0])}</span><span class="yd-tag yd-r">${H.T(s.labels[1])}</span></div>`; };
-function viewHTML(s, r){
-  if (s.kind === 'format') return `<div class="yd-view yd-fmt"><img class="yd-src" src="${lite(s.img)}" alt="" loading="lazy">
-      <div class="yd-win"><span class="yd-fill">${H.T(r.fill)}</span><img src="${lite(s.img)}" alt="" loading="lazy"></div></div>`;
-  if (s.kind === 'up' || s.kind === 'ret') return `<div class="yd-view">${curtainHTML(s)}</div>`;
-  const it = s.items[0];
-  return `<div class="yd-view"><div class="yd-pic" data-src="${it.img}" style="--ar:${it.ratio || 1.5}"><img class="on" src="${lite(it.img)}" alt="" loading="lazy"><img alt="" loading="lazy"></div></div>`;
-}
-const routeHTML = r => `<div class="yd-route" style="--n:${r.steps.length}">
-    <div class="yd-track">
+function mountWay(root, w){
+  root.innerHTML = `${w.tool ? `<span class="yst-tag yst-tool">${H.T(w.tool)}</span>` : ''}
+    <div class="yd-way" style="--n:${w.items.length}">
       <div class="yd-line"><i></i></div>
       <span class="yd-box">${BOX}</span>
-      <div class="yd-stops">${r.steps.map((s, i) => `<button class="yd-stop" data-i="${i}" aria-pressed="false"><span>${H.T(s.name)}</span></button>`).join('')}<span class="yd-done"><span>${H.T(r.done)}</span></span></div>
-    </div>
-    <div class="yd-stage">
-      <div class="yd-side">${r.steps.map(sideHTML).join('')}</div>
-      <div class="yd-vis">${r.steps.map(s => viewHTML(s, r)).join('')}</div>
-    </div>
-  </div>`;
-
-function mountRoute(root, r){
-  root.innerHTML = routeHTML(r);
-  const steps = r.steps, N = steps.length;
-  const all = (q, el = root) => [...el.querySelectorAll(q)];
-  const track = root.querySelector('.yd-track');
-  const stops = all('.yd-stop'), panes = all('.yd-pane'), views = all('.yd-view');
-  const items = i => steps[i].items || [steps[i]];
-  // s — этап, k — кадр этапа, e — сколько идет кадр, since — сколько прошло с его показа (для печати промта)
-  let s = 0, k = 0, e = 0, since = 0;
-  let auto = !still(), cycle = !still(), visible = false, hold = false, curX = null, raf = 0, last = 0;
-
-  // картинки этапа подгружаются заранее: текущий этап и следующий
-  const warmed = new Set();
-  function warm(i){
-    if (warmed.has(i)) return;
-    warmed.add(i);
-    items(i).concat(steps[i]).forEach(it => [it.img, it.a, it.b].forEach(src => { if (src) new Image().src = lite(src); }));
+      <ol class="yd-stops">${w.items.map(s => `<li class="yd-stop"><b>${H.T(s.title)}</b><p>${H.T(s.text)}</p></li>`).join('')}<li class="yd-stop yd-done"><b>${H.T(w.done)}</b></li></ol>
+    </div>`;
+  const way = root.querySelector('.yd-way'), box = root.querySelector('.yd-box');
+  const stops = [...root.querySelectorAll('.yd-stop')], N = stops.length;   // последняя точка — «доставлен»
+  // где стоят точки: на компьютере — вдоль линии сверху, на планшете и телефоне линия идет сверху вниз слева
+  let pos = [], len = 0, vert = false;
+  function measure(){
+    vert = NARROW.matches;
+    len = vert ? way.offsetHeight : way.offsetWidth;
+    pos = stops.map((st, i) => vert ? st.offsetTop + 13 : i === N - 1 ? len - 5 : st.offsetLeft + 5);
   }
-
-  // кадры сменяются мягко: новый проявляется поверх прежнего, когда загрузился
-  function setFrame(view, src, ratio){
-    const pic = view.querySelector('.yd-pic');
-    pic.style.setProperty('--ar', ratio || 1.5);
-    if (pic.dataset.src === src) return;
-    pic.dataset.src = src;
-    const [a, b] = pic.querySelectorAll('img'), next = a.classList.contains('on') ? b : a, prev = next === a ? b : a;
-    const go = () => { if (pic.dataset.src !== src) return; next.classList.add('on'); prev.classList.remove('on'); };
-    next.onload = go; next.src = lite(src);
-    if (next.complete && next.naturalWidth) go();
+  // i — точка, где коробка стоит или откуда выехала; ph: 0 стоит, 1 едет к следующей, 2 тает перед новым кругом
+  let i = 0, ph = 0, e = 0, raf = 0, last = 0, visible = false;
+  function place(at, alpha){
+    const edge = vert ? 14 : 16;
+    way.style.setProperty('--at', at.toFixed(1) + 'px');
+    way.style.setProperty('--bx', Math.max(edge, Math.min(len - edge, at)).toFixed(1) + 'px');
+    box.style.opacity = alpha;
   }
-  function setCurtain(view, it){
-    const cur = view.querySelector('.yd-cur');
-    cur.style.setProperty('--ar', it.ratio || 1.5);
-    if (cur.dataset.a === it.a) return;
-    cur.dataset.a = it.a;
-    cur.querySelector('.yd-a').src = lite(it.a); cur.querySelector('.yd-b').src = lite(it.b);
-  }
-
-  // состояние → страница
-  function show(){
-    const st = steps[s], it = items(s)[k], pane = panes[s], view = views[s];
-    stops.forEach((b, i) => { b.classList.toggle('on', i === s); b.classList.toggle('past', i < s); b.setAttribute('aria-pressed', i === s); });
-    panes.forEach((p, i) => p.classList.toggle('on', i === s));
-    views.forEach((v, i) => v.classList.toggle('on', i === s));
-    all('.yd-item', pane).forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-pressed', j === k); });
-    const note = pane.querySelector('.yd-note');
-    if (st.kind === 'gen') { setFrame(view, it.img); note.lang = 'en'; note.dataset.full = it.prompt; note.innerHTML = `<span class="yd-k" lang="ru">${H.T(r.prompt)}</span> <span class="yd-typed"></span>`; }
-    else if (st.kind === 'angle') setFrame(view, it.img, it.ratio);
-    else if (st.kind === 'format') view.dataset.fmt = it.fmt;
-    else { setCurtain(view, it); if (it.note) note.innerHTML = H.T(it.note); }
-    since = 0;
-    if (visible) { warm(s); warm((s + 1) % N); }
-  }
-  function go(ns, nk){ s = ns; k = nk; e = 0; show(); }
-
+  const mark = () => stops.forEach((st, k) => { st.classList.toggle('past', k < i); st.classList.toggle('on', k === i && ph !== 1); });
   function frame(t){
-    if (!root.isConnected) return;   // кейс закрыли — маршрут останавливается
+    if (!root.isConnected) return;   // кейс закрыли — линия останавливается
     raf = requestAnimationFrame(frame);
     const dt = Math.min(64, t - last); last = t;
-    const st = steps[s], n = items(s).length, d = DUR[st.kind] || 4000;
-    if (!hold && !held() && !still()) { e += dt; since += dt; }
-    if (e >= d) {
-      if (cycle && k + 1 < n) go(s, k + 1);
-      else if (auto) go((s + 1) % N, 0);
-      else if (cycle) go(s, 0);
-      else e = 0;   // кадр выбран вручную: шторка продолжает ходить, кадр не меняется
-      return;       // этап мог смениться — новое состояние дорисует следующий кадр
-    }
-    track.style.setProperty('--p', ((s + (k + Math.min(1, e / d)) / n) / N).toFixed(4));
-    all('.yd-item.on i', panes[s]).forEach(i => i.style.transform = `scaleX(${cycle ? Math.min(1, e / d).toFixed(3) : 1})`);
-    if (st.kind === 'gen') {
-      const note = panes[s].querySelector('.yd-note'), full = note.dataset.full || '', out = note.querySelector('.yd-typed');
-      const text = full.slice(0, still() ? full.length : Math.ceil(full.length * Math.min(1, since / 1300)));
-      if (out && out.textContent !== text) out.textContent = text;
-    }
-    if (st.kind === 'up' || st.kind === 'ret') {
-      // шторка сама ходит от исходника к результату и обратно; под курсором идет за ним
-      const x = curX != null ? curX : still() ? .5 : .5 + .36 * Math.cos(e / d * Math.PI * 2);
-      const cur = views[s].querySelector('.yd-cur');
-      if (cur) cur.style.setProperty('--x', x.toFixed(4));
+    if (!held()) e += dt;
+    if (ph === 0) {
+      place(pos[i], 1);
+      if (e >= (i === N - 1 ? ARRIVED : STAY)) { e = 0; ph = i === N - 1 ? 2 : 1; mark(); }
+    } else if (ph === 1) {
+      const k = Math.min(1, e / RIDE);
+      place(pos[i] + (pos[i + 1] - pos[i]) * ease(k), 1);
+      if (k >= 1) { i++; e = 0; ph = 0; mark(); box.classList.toggle('yd-hop', i === N - 1); }
+    } else {
+      // круг пройден: коробка тает, линия пустеет, коробка появляется в начале
+      const k = Math.min(1, e / FADE);
+      if (k < 1) place(pos[i], 1 - k);
+      else { i = 0; e = 0; ph = 0; box.classList.remove('yd-hop'); mark(); place(pos[0], 1); }
     }
   }
-
-  root.addEventListener('click', ev => {
-    const stop = ev.target.closest('.yd-stop'), item = ev.target.closest('.yd-item');
-    if (stop) { auto = false; cycle = !still(); go(+stop.dataset.i, 0); }
-    else if (item) { auto = false; cycle = false; go(s, +item.dataset.k); }
-  });
-  // курсор или палец ведет шторку
-  const lead = ev => {
-    const cur = ev.target.closest('.yd-cur');
-    if (!cur) return;
-    const b = cur.getBoundingClientRect();
-    hold = true; curX = Math.max(.02, Math.min(.98, (ev.clientX - b.left) / b.width));
-  };
-  root.addEventListener('pointermove', lead);
-  root.addEventListener('pointerdown', lead);
-  const free = () => { hold = false; curX = null; };
-  all('.yd-cur').forEach(c => ['pointerleave', 'pointercancel', 'pointerup'].forEach(n => c.addEventListener(n, ev => { if (n !== 'pointerup' || ev.pointerType !== 'mouse') free(); })));
-
-  show();
-  // идет только на экране; первые этапы подгружаются, когда блок подходит к экрану
-  new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { warm(0); warm(1); } }), { rootMargin: '600px 0px' }).observe(root);
+  measure();
+  if (still()) { i = N - 1; mark(); place(pos[i], 1); }   // без движения: путь пройден, коробка в конце
+  else { mark(); place(pos[0], 1); }
+  new ResizeObserver(() => { measure(); place(ph === 1 ? pos[i] + (pos[i + 1] - pos[i]) * ease(Math.min(1, e / RIDE)) : pos[i], box.style.opacity || 1); }).observe(way);
+  // едет только на экране
   new IntersectionObserver(es => es.forEach(en => {
     visible = en.isIntersecting;
     cancelAnimationFrame(raf);
-    if (visible) { warm(s); warm((s + 1) % N); last = performance.now(); raf = requestAnimationFrame(frame); }
-  }), { threshold: 0.2 }).observe(root);
+    if (visible && !still()) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  }), { threshold: 0.3 }).observe(way);
 }
 
-/* ---------- анимированные скетчи коробки ---------- */
-// ролики легкие (480 px), но грузятся и играют, только когда блок подъезжает к экрану; до этого — первый кадр
+/* ---------- лицо коробки: четыре коробки с эмоциями ---------- */
+// Нарисованы кодом по роликам-скетчам Даши (исходники/delivery/src/box-N.mp4): та же коробка, те же стрелки-глаза
+// и улыбка, цвета сняты с роликов. Объем — настоящий куб на CSS-преобразованиях, фона нет.
+// Пропорции лица — с кадра ролика, в долях передней грани (100 × 100).
+const FACE = `<svg viewBox="0 0 100 100" aria-hidden="true">
+  <path class="yd-eye yd-el" d="M34.9 21.7 46.5 44.2H41.2V63.2H28.6V44.2H23.3Z"/>
+  <path class="yd-eye yd-er" d="M66.3 21.7 77.9 44.2H72.6V63.2H60V44.2H54.7Z"/>
+  <path class="yd-smile" d="M22 68Q50.5 80.2 79 68V75.3Q50.5 85.5 22 75.3Z"/>
+  <ellipse class="yd-o" cx="50.5" cy="74" rx="4.6" ry="6.6"/>
+</svg>`;
+const MOODS = ['wow', 'wink', 'look', 'glad'];   // удивилась, подмигнула, оглядывается, радуется
+
 function mountBoxes(root, b){
-  root.innerHTML = `${b.caption ? `<p class="camp-cap">${H.T(b.caption)}</p>` : ''}<div class="yd-boxes">${b.items.map(v =>
-    `<div class="yd-vid"><video muted loop playsinline disablepictureinpicture preload="none" poster="${v.replace(/\.mp4$/, '.webp')}" data-src="${v}"></video></div>`).join('')}</div>`;
-  const vids = [...root.querySelectorAll('video')];
-  vids.forEach(v => { v.muted = true; });   // одного атрибута телефону мало — ролик сам не стартует
-  new IntersectionObserver(es => es.forEach(en => {
-    vids.forEach(v => {
-      if (en.isIntersecting && !still()) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); }
-      else v.pause();
-    });
-  }), { rootMargin: '200px 0px' }).observe(root);
+  root.innerHTML = `${b.caption ? `<p class="camp-cap">${H.T(b.caption)}</p>` : ''}<div class="yd-boxes" aria-hidden="true">${MOODS.map(m =>
+    `<div class="yd-bx" data-mood="${m}"><div class="yd-sc"><div class="yd-hopper"><div class="yd-cube"><i class="yd-k"></i><i class="yd-t"></i><i class="yd-l"></i><i class="yd-r"></i><i class="yd-f">${FACE}</i></div></div></div></div>`).join('')}</div>`;
+  const boxes = root.querySelector('.yd-boxes');
+  // живут только на экране
+  new IntersectionObserver(es => es.forEach(en => boxes.classList.toggle('go', en.isIntersecting)), { rootMargin: '100px 0px' }).observe(boxes);
+}
+
+/* ---------- легкие копии картинок ---------- */
+// Картинки блоков галереи app.js ставит в полном размере. Там, где ячейка заметно уже картинки, есть копия -s:
+// на телефоне берется она, на остальных экранах браузер выбирает сам по ширине ячейки (sizes).
+// Крупно по нажатию открывается всегда полная. [ширина копии -s, ширина полной] — как в исходники/delivery-assets.py
+const SLIM = {
+  box_man: [900, 1600], box_cat: [900, 1600], cover: [900, 1600], truck_run: [900, 1600], truck_low: [900, 1600], truck_side: [900, 1600],
+  esg1: [900, 1248], esg2: [900, 1248], esg3: [900, 1248], esg4: [900, 1248], grid: [1400, 2400],
+  ret_base: [680, 832], ret_up: [680, 1067], ret_krea: [680, 1046], ret_final: [680, 1046],
+  'ret-eyes-a': [900, 1244], 'ret-eyes-b': [900, 1244], 'fam-box-b': [520, 860], 'phone-b': [560, 896],
+};
+function slim(body){
+  // ленивые картинки рядом с экраном браузер уже начал качать в полном размере — их не трогаем, чтобы не качать дважды
+  const near = innerHeight + 2600;
+  body.querySelectorAll('img').forEach(img => {
+    const m = /\/img\/yandex\/([\w-]+)\.webp$/.exec(img.src), w = m && SLIM[m[1]];
+    if (!w || img.complete || img.srcset) return;
+    const box = img.getBoundingClientRect();
+    if (box.top < near) return;
+    const small = img.src.replace(/\.webp$/, '-s.webp');
+    if (PHONE.matches) img.srcset = small;
+    // ширина с запасом 10%: копия, которой не хватает считаных пикселей до ячейки, на глаз не отличается
+    else { img.sizes = Math.round((box.width || 600) * .9) + 'px'; img.srcset = `${small} ${w[0]}w, ${img.src} ${w[1]}w`; }
+  });
+  // крупно — полная картинка, а не копия, выбранная для ячейки (app.js открыл бы текущую)
+  body.addEventListener('click', e => {
+    const b = e.target.closest('button.camp-shot');
+    if (!b) return;
+    e.stopPropagation();
+    const all = [...body.querySelectorAll('button.camp-shot img')];
+    H.openViewer(all.map(i => i.src), all.indexOf(b.querySelector('img')), all);
+  }, true);
 }
 
 export async function mountDelivery(mount, p, helpers){
   H = helpers;
+  const body = mount.closest('.case-body');
+  if (body) slim(body);   // сразу, до загрузки стилей: пока ленивые картинки ниже по странице не начали грузиться
   await loadCSS(H.base);
   if (!mount.isConnected) return;   // кейс успели закрыть
-  const scope = (mount.closest('.case-body') || mount).parentElement || document;
+  const scope = (body || mount).parentElement || document;
   mount.appendChild(document.createElement('i'));   // первый ребенок — для плашки загрузки это «глава готова»
   mount.remove();   // сам кейс живет в шапке и в блоках галереи
   const d = p.delivery;
   const hero = scope.querySelector('.case-hero');
   if (hero) mountWall(hero);
   scope.querySelectorAll('.yd-ch').forEach(ch => {
-    if (ch.dataset.yd === 'route' && d.route) mountRoute(ch, d.route);
+    if (ch.dataset.yd === 'way' && d.way) mountWay(ch, d.way);
     if (ch.dataset.yd === 'boxes' && d.boxes) mountBoxes(ch, d.boxes);
   });
 }

@@ -2577,7 +2577,7 @@ function galleryItem(x){
   if (x && (x.ctPlayer || x.ctStories)) return `<div class="ct-mount"></div>`;
   // { vosk: 'tiles' | 'cards' } — блоки кейса Воскресенска (картинки с подписью у каждой); рисует vosk.js по порядку
   if (x && x.vosk) return `<div class="wrap vo-ch"></div>`;
-  // { yd: 'route' | 'boxes' } — живые блоки кейса Яндекс Доставки (путь кадра, ролики коробки), рисует delivery.js
+  // { yd: 'way' | 'boxes' } — живые блоки кейса Яндекс Доставки (линия этапов с коробкой, коробки с эмоциями), рисует delivery.js
   if (x && x.yd) return `<div class="wrap yd-ch" data-yd="${x.yd}"></div>`;
   if (x && x.row) return campRow(x.row, x.caption, x.narrow);
   // { screen: [ряды], title, text } — проект во весь экран: название и подпись, под ними ряды картинок; ряд — картинка
