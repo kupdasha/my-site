@@ -297,7 +297,11 @@ function sheet(url){
   let s = sheets.get(url);
   if (!s) {
     s = { bmp: null, at: 0 };
-    s.ready = new Promise((ok, no) => { const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = no; im.src = url; })
+    // сетка грузится не через разметку — страховка сайта (app.js) ее ошибку не увидит; поэтому здесь своя:
+    // jsDelivr не отдал файл (на свежей версии бывает 403) — берем его прямо с GitHub, из утвержденной ветки live
+    const load = u => new Promise((ok, no) => { const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = no; im.src = u; });
+    const m = /^https:\/\/cdn\.jsdelivr\.net\/gh\/kupdasha\/my-site@[^/]+\/(.+?)(\?.*)?$/.exec(url);
+    s.ready = load(url).catch(e => m ? load('https://raw.githubusercontent.com/kupdasha/my-site/live/' + m[1]) : Promise.reject(e))
       .then(im => window.createImageBitmap ? createImageBitmap(im).catch(() => im) : im)
       .then(b => { s.bmp = b; return b; }, () => { sheets.delete(url); return null; });
     sheets.set(url, s);
