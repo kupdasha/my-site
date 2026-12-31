@@ -1,0 +1,133 @@
+/* ================================================================
+   КЕЙС «РОСТЕХ»: живые блоки rostech.js. Приставка классов — rx-.
+   Страница своего фона не меняет: темная только сцена с коробкой (.rx-stage) —
+   это кадр ролика — и окно коллажа публикаций.
+   ================================================================ */
+
+/* ---------- упаковка ---------- */
+.rx-box .case-text{margin-bottom:clamp(32px,4vw,56px)}
+.rx-pin{height:calc(100vh + 3400px);margin-bottom:clamp(56px,7vw,104px)}
+.rx-stick{position:sticky;top:76px;height:calc(100vh - 76px);display:flex;flex-direction:column;justify-content:center;padding-bottom:16px;box-sizing:border-box}
+.rx-stick .wrap{width:100%;box-sizing:border-box}
+.rx-stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100vh - 190px)*16/9));margin:0 auto;border-radius:var(--r-img);overflow:hidden;
+  background:radial-gradient(70% 85% at 50% 42%,#212224 0,#141416 55%,#0c0c0d 100%);cursor:grab;user-select:none;-webkit-user-select:none}
+.rx-stage.drag{cursor:grabbing}
+.rx-stage canvas,.rx-stage>img{position:absolute;inset:0;width:100%;height:100%;display:block;mix-blend-mode:normal!important}
+.rx-stage>img{object-fit:cover}
+.rx-fold{opacity:0;filter:brightness(1.22)}
+/* сцена ролика зажигается от коробки к краям */
+.rx-film{--lit:0;opacity:min(1,calc(var(--lit)*3));
+  -webkit-mask:radial-gradient(circle at 50% 46%,#000 calc(var(--lit)*128% - 24%),transparent calc(var(--lit)*128% + 8%));
+  mask:radial-gradient(circle at 50% 46%,#000 calc(var(--lit)*128% - 24%),transparent calc(var(--lit)*128% + 8%))}
+.rx-film.lit{-webkit-mask:none;mask:none}
+/* чертеж лежит ровно там, где Blender кладет плоский лист (F / Z0 в rostech-box.py) */
+.rx-plan{position:absolute;left:24.245%;top:9.342%;width:49.44%;color:#e9ebee;pointer-events:none}
+.rx-plan svg{display:block;width:100%;height:auto;overflow:visible}
+.rx-plan .ln{stroke-width:4.4;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2.2s cubic-bezier(.6,0,.2,1)}
+.rx-plan .fd{stroke-width:2.6;stroke-dasharray:13 10;opacity:0;transition:opacity .7s 1.3s}
+.rx-plan .ax{stroke-width:1.7;stroke-dasharray:34 9 5 9;opacity:0;transition:opacity 1s .1s}
+.rx-plan .pr path{stroke-width:5;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900;transition:stroke-dashoffset 2s .9s ease-out}
+.on .rx-plan .ln,.on .rx-plan .pr path{stroke-dashoffset:0}
+.on .rx-plan .fd{opacity:.75}
+.on .rx-plan .ax{opacity:.34}
+.rx-steps{display:grid;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);width:min(100%,calc((100vh - 190px)*16/9));margin:18px auto 0}
+.rx-steps button{display:block;text-align:left;font-size:18px;line-height:1.3;color:inherit}
+.rx-steps i{display:block;height:2px;background:var(--line);margin-bottom:10px;position:relative;overflow:hidden}
+.rx-steps i::after{content:'';position:absolute;inset:0;background:var(--ink);transform:scaleX(var(--f,0));transform-origin:0 50%}
+.rx-steps button>span{opacity:.5;transition:opacity .3s}
+.rx-steps button[aria-pressed="true"]>span,.rx-steps button:hover>span{opacity:1}
+.rx-flat .rx-pin{height:auto}.rx-flat .rx-stick{position:static;height:auto}.rx-flat .rx-steps{display:none}
+
+/* сцена квадратом — середина кадра: телефон (.rx-sq) и вертикальный планшет. Чертеж пересчитан под ту же середину */
+.rx-sq .rx-stage{aspect-ratio:1;width:min(100%,calc(100svh - 210px));touch-action:pan-y}
+.rx-stage canvas{object-fit:cover}
+.rx-sq .rx-plan{left:4.21%;width:87.89%}
+.rx-sq .rx-pin{height:calc(100svh + 2300px)}
+.rx-sq .rx-stick{height:calc(100svh - 76px)}
+.rx-sq .rx-steps{width:100%;grid-template-columns:.72fr 1fr 1.25fr;column-gap:12px}
+.rx-sq .rx-steps button{font-size:17px;white-space:nowrap}
+@media (min-width:701px) and (max-width:1100px) and (orientation:portrait){
+  .rx-stage,.rx-steps{width:min(100%,calc(100svh - 230px))}
+  .rx-stage{aspect-ratio:1}
+  .rx-plan{left:4.21%;width:87.89%}
+  .rx-pin{height:calc(100svh + 2900px)}
+  .rx-stick{height:calc(100svh - 76px)}
+}
+
+/* ---------- аниматик ---------- */
+.rx-anim video{display:block;width:100%;aspect-ratio:1270/714;object-fit:cover;border-radius:var(--r-img);background:#7c7a74;mix-blend-mode:normal!important}
+
+/* ---------- два финальных ролика ---------- */
+.rx-films-ch{margin-bottom:clamp(56px,7vw,104px)}
+.rx-films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(16px,2vw,28px)}
+.rx-films figure{margin:0;display:flex;flex-direction:column;justify-content:flex-end}   /* ролики на одной линии, даже если заголовок с меткой в две строки */
+.rx-films h3{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;min-height:1.6em;margin:0 0 16px;font-weight:500;font-size:clamp(26px,2.7vw,40px);line-height:1.1}
+.rx-films em{font-style:normal;font-size:18px;line-height:1.2;padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--accent-text)}
+.rx-fv{display:block;position:relative;width:100%;border-radius:var(--r-img);overflow:hidden;background:#111;cursor:pointer}
+.rx-fv video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;mix-blend-mode:normal!important}
+.rx-snd{position:absolute;left:16px;bottom:16px;display:inline-flex;align-items:center;gap:8px;padding:10px 18px 10px 14px;border-radius:999px;background:#fff;color:#1d222a;font-size:17px;line-height:1.2;transition:background .25s,color .25s}
+.rx-snd svg{width:22px;height:22px}
+.rx-fv:hover .rx-snd{background:var(--accent);color:var(--accent-text)}
+.rx-cinema{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(8,8,9,.94)}
+.rx-cinema video{width:min(94vw,calc(90vh*16/9));aspect-ratio:16/9;background:#000;border-radius:var(--r-img)}
+.rx-cinema button{position:absolute;top:18px;right:18px;width:48px;height:48px;border-radius:50%;background:#fff;color:#1d222a;display:grid;place-items:center;cursor:pointer}
+.rx-cinema svg{width:22px;height:22px}
+
+/* ---------- публикации: коллаж на один экран ---------- */
+.rx-press{margin-bottom:clamp(56px,7vw,104px)}
+.rx-press .case-text{margin-bottom:clamp(24px,3vw,44px)}
+/* окно, как на исходной картинке: темный фон, листы обрезаются краем. Размеры листов — от ширины окна (cqw), места по высоте — от высоты (cqh) */
+.rx-wall{position:relative;height:calc(100vh - 112px);min-height:600px;max-height:1100px;margin:0 clamp(12px,1.8vw,28px);border-radius:var(--r-img);overflow:hidden;background:#17171a}
+.rx-board{position:relative;height:100%;container-type:size}
+.rx-sheet{position:absolute;left:calc(var(--x)*1cqw);top:calc(var(--y)*1cqh);width:calc(var(--w)*1cqw);color:#1d222a;text-decoration:none;will-change:transform}
+.rx-in{display:block;background:#fff;border-radius:4px;overflow:hidden;box-shadow:0 18px 50px -12px rgba(0,0,0,.62),0 2px 8px rgba(0,0,0,.28);
+  opacity:0;transform:translateY(110px) scale(.94);transition:opacity .7s,transform .9s var(--ease),box-shadow .3s,filter .4s;transition-delay:calc(var(--i)*.035s)}
+.in .rx-in{opacity:1;transform:none}
+.l1 .rx-in{filter:brightness(.93)}
+.l2 .rx-in{filter:brightness(.8)}
+.rx-sheet:hover,.rx-sheet:focus-visible{z-index:900!important;outline:none}
+.rx-wall.in .rx-sheet:hover .rx-in,.rx-wall.in .rx-sheet:focus-visible .rx-in{filter:none;transform:scale(1.045);box-shadow:0 34px 80px -16px rgba(0,0,0,.8),0 0 0 3px var(--accent);transition-delay:0s;transition-duration:.35s}
+.rx-mast{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #e3e4e8;min-height:22px}
+.rx-mast img{display:block;width:auto;mix-blend-mode:normal!important;zoom:.78}
+.rx-mast .lg{height:26px;max-width:80%;object-fit:contain;object-position:0 50%}
+.rx-mast .mk{height:32px}
+.rx-mast b{font-weight:600;font-size:16px;line-height:1.1}
+.rx-body{display:block;padding:9px 12px 12px}
+.rx-date{display:block;font-size:16px;line-height:1.2;color:#7a8089;margin-bottom:5px}
+.rx-ttl{display:grid;font-weight:600;line-height:1.18;text-wrap:pretty}
+.l0 .rx-ttl{font-size:clamp(17px,1.27cqw,21px)}
+.l1 .rx-ttl{font-size:clamp(16px,1.08cqw,19px)}
+.l2 .rx-ttl{font-size:clamp(16px,.95cqw,17px)}
+.rx-ttl>span{grid-area:1/1;transition:opacity .3s}
+.rx-ttl .t{opacity:0}
+.rx-ttl [dir="rtl"]{text-align:right}
+.rx-sheet:hover .t,.rx-sheet:focus-visible .t{opacity:1}
+.rx-sheet:hover .o:not(:only-child),.rx-sheet:focus-visible .o:not(:only-child){opacity:0}
+.rx-pic{display:block;margin:0 12px 12px;overflow:hidden;background:#111}
+.rx-pic img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;mix-blend-mode:normal!important}
+
+/* невысокое окно: листы короче, чтобы из-под соседей были видны шапки; у дальних кадра нет
+   (не display:none: скрытую картинку плашка загрузки кейса ждала бы вечно) */
+@container (max-height:720px){.rx-pic img{aspect-ratio:2.3}.l2 .rx-pic{height:0;margin-bottom:0}}
+
+/* уже 1000 px и на горизонтальном планшете коллаж не сжимается: он шире экрана и листается пальцем вбок */
+@media (max-width:999px),(max-width:1199px) and (hover:none){
+  .rx-wall{height:clamp(560px,calc(100svh - 130px),740px);min-height:0;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .rx-wall::-webkit-scrollbar{display:none}
+  .rx-board{width:1240px;overflow:hidden}
+}
+@media (max-width:700px){
+  .rx-wall{margin:0 12px}
+  .rx-films{grid-template-columns:1fr;row-gap:32px}
+  .rx-films h3{margin-bottom:12px}
+  .rx-snd{left:12px;bottom:12px}
+}
+/* без курсора перевод заголовка проявляется сам, у каждого листа в свое время */
+@media (hover:none){
+  .rx-wall.in .o:not(:only-child){animation:rx-o 10s calc(var(--i)*-.83s) infinite}
+  .rx-wall.in .t{animation:rx-t 10s calc(var(--i)*-.83s) infinite}
+  .kc-hold .rx-ttl>span{animation-play-state:paused}
+}
+@keyframes rx-o{0%,50%{opacity:1}53%,97%{opacity:0}100%{opacity:1}}
+@keyframes rx-t{0%,53%{opacity:0}56%,94%{opacity:1}97%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.rx-in,.rx-plan path{transition:none!important}.rx-ttl>span{animation:none!important}}

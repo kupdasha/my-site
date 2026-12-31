@@ -2015,23 +2015,6 @@ p,li,figcaption,dd,dt,blockquote{text-wrap:pretty}
 .work.right[style*="--cw"]{justify-self:end}
 @media (max-width:760px){.work[style*="--cw"]{width:100%}}
 
-/* упаковка из развертки (блок { fold } в галерее кейса, см. Ростех): грани — куски одной картинки развертки */
-.fold-pin{--fh:max(340px,min(72vh,62vw));height:calc(var(--fh) + 110vh)}
-.fold{position:sticky;top:calc((100vh - var(--fh)) / 2);height:var(--fh);perspective:2200px;cursor:pointer;overflow:hidden;--s:0}
-.fold-world{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
-.fold-group{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
-.fold-face{position:absolute;transform-style:preserve-3d}
-.fold-face.t{transform-origin:50% 100%}.fold-face.b{transform-origin:50% 0}
-.fold-face.l{transform-origin:100% 50%}.fold-face.r{transform-origin:0 50%}
-.fold-face i{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.fold-face .f{background:var(--atlas) no-repeat;background-size:calc(var(--k)*2004px) calc(var(--k)*1890px);
-  background-position:calc(var(--k)*var(--bx)*1px) calc(var(--k)*var(--by)*1px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.07)}
-.fold-face .f::after{content:'';position:absolute;inset:0;background:#000;opacity:calc(var(--sh)*var(--s))}
-.fold-lid .fold-face.c .f::after{background:#fff;opacity:calc(var(--sh)*var(--s)*-1)}
-.fold-face .b{background:#121212;transform:rotateY(180deg)}
-.fold-flacon{position:absolute;left:0;bottom:0;max-width:none;height:auto;transform-origin:50% 100%;pointer-events:none;opacity:0}
-.fold-hint{font-size:18px;line-height:1.4;max-width:640px;text-wrap:balance;margin-bottom:8px}
-
 /* схема совместного продакшна (блок { pipe }, см. Ростех): доля работы, две программы, мост между ними и сборка */
 .pp{display:flex;flex-direction:column;gap:clamp(20px,2.4vw,32px);margin:clamp(24px,3vw,40px) 0 clamp(40px,5vw,72px)}
 .pp-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}

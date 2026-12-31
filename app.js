@@ -83,7 +83,7 @@ document.addEventListener('pause', e => { if (e.target.tagName === 'VIDEO' && !e
 // живые главы кейса: стили начинают грузиться вместе со скриптом, а не после него, — у нового посетителя кейс
 // открывается на один запрос быстрее. Адрес тот же, что потом запросит сам модуль (?v= — номер часа), поэтому
 // его link берет файл из кеша. На локальном превью модули ставят ?v= по миллисекундам — там не подгружаем
-const CASE_CSS = ['audit', 'adhd', 'fleet', 'clip', 'armani', 'kav', 'cartoon', 'akbars', 'suit', 'ventures', 'vector', 'navi', 'anon', 'poll', 'office', 'vkplay', 'fix', 'kidz', 'ball', 'tele', 'isle', 'maket', 'stickers', 'egg', 'showreel', 'showreel2', 'rosatom', 'sport', 'life', 'atomid', 'rosmedia', 'checkup', 'speaker', 'vosk', 'm100', 'booklet', 'rio', 'delivery'];
+const CASE_CSS = ['audit', 'adhd', 'fleet', 'clip', 'armani', 'kav', 'cartoon', 'akbars', 'suit', 'ventures', 'vector', 'navi', 'anon', 'poll', 'office', 'vkplay', 'fix', 'kidz', 'ball', 'tele', 'isle', 'maket', 'stickers', 'egg', 'showreel', 'showreel2', 'rosatom', 'sport', 'life', 'atomid', 'rosmedia', 'checkup', 'speaker', 'vosk', 'm100', 'booklet', 'rio', 'delivery', 'rostech'];
 // комментарии прямо на странице — только на локальном превью: ?comments включает (помнится во вкладке), ?comments=off выключает; см. comments.js
 (function(){
   if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
@@ -2072,86 +2072,6 @@ function morphOutline(name){
   }
   return out;
 }
-// { fold: { atlas, flacon, caption, hint } } — упаковка из развертки (см. Ростех): при прокрутке плоская развертка
-// складывается в коробку, крышка переворачивается и садится сверху; обратно — разворачивается.
-// Наведение (или нажатие) поднимает крышку, и из коробки выезжает флакон. Курсор поворачивает коробку.
-// Геометрия — в пикселях atlas (развертка 2004×1890): у каждой грани — прямоугольник на развертке
-const FOLD = {
-  W: 2004, H: 1890,
-  body: { c: [848, 846, 1084, 1083], arms: { t: [848, 114, 1084, 846], b: [848, 1083, 1084, 1815], l: [115, 846, 848, 1083], r: [1084, 846, 1816, 1083] } },
-  lid:  { c: [1454, 275, 1737, 558], arms: { t: [1454, 39, 1737, 275], b: [1454, 558, 1737, 795], l: [1218, 275, 1454, 558], r: [1737, 275, 1973, 558] } },
-};
-function foldHTML(x){
-  const face = (r, o, cls, sh) => `<div class="fold-face ${cls}" style="left:calc(var(--k)*${r[0] - o[0]}px);top:calc(var(--k)*${r[1] - o[1]}px);width:calc(var(--k)*${r[2] - r[0]}px);height:calc(var(--k)*${r[3] - r[1]}px);--bx:${-r[0]};--by:${-r[1]};--sh:${sh}"><i class="f"></i><i class="b"></i></div>`;
-  const group = (g, cls, shades) => {
-    const o = [(g.c[0] + g.c[2]) / 2, (g.c[1] + g.c[3]) / 2];
-    return `<div class="fold-group ${cls}">${face(g.c, o, 'c', shades.c)}${Object.entries(g.arms).map(([k, r]) => face(r, o, 'a ' + k, shades[k])).join('')}</div>`;
-  };
-  return `<div class="wrap camp-rowbox">${x.caption ? `<p class="camp-cap">${T(x.caption)}</p>` : ''}
-    ${x.hint ? `<p class="fold-hint">${T(x.hint)}</p>` : ''}
-    <div class="fold-pin"><div class="fold" style="--atlas:url('${x.atlas}')" role="img" aria-label="Развертка упаковки складывается в коробку">
-      <div class="fold-world">
-        ${group(FOLD.body, 'fold-body', { c: 0, t: 0, b: .55, l: .45, r: .3 })}
-        ${group(FOLD.lid, 'fold-lid', { c: -.08, t: .5, b: .2, l: .45, r: .3 })}
-        ${x.flacon ? `<img class="fold-flacon" src="${x.flacon}" alt="">` : ''}
-      </div>
-    </div></div></div>`;
-}
-function watchFold(box){
-  const world = box.querySelector('.fold-world'), body = box.querySelector('.fold-body'), lid = box.querySelector('.fold-lid');
-  const flacon = box.querySelector('.fold-flacon'), arms = [...box.querySelectorAll('.fold-face.a')];
-  const clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * (3 - 2 * v), mix = (a, b, t) => a + (b - a) * t;
-  const B = FOLD.body.c, L = FOLD.lid.c;
-  const bc = [(B[0] + B[2]) / 2 - FOLD.W / 2, (B[1] + B[3]) / 2 - FOLD.H / 2];   // где центры граней лежат на плоской развертке
-  const lc = [(L[0] + L[2]) / 2 - FOLD.W / 2, (L[1] + L[3]) / 2 - FOLD.H / 2];
-  const TALL = FOLD.body.arms.t[3] - FOLD.body.arms.t[1], SIDE = B[2] - B[0];
-  // наклон петли: верхняя грань — rotateX(+), нижняя — rotateX(−), левая — rotateY(−), правая — rotateY(+)
-  const hinge = { t: ['X', 1], b: ['X', -1], l: ['Y', -1], r: ['Y', 1] };
-  let k = 1, zoom = 1, raf = 0, open = 0, wantOpen = 0, px = 0, py = 0, tx = 0, ty = 0, seen = false;
-  const size = () => {
-    const w = box.clientWidth, h = box.clientHeight;
-    k = Math.min(w / FOLD.W, h / FOLD.H) * .96;
-    zoom = Math.max(1, h * .82 / ((TALL + 480) * k));   // собранная коробка крупнее плоской развертки
-    box.style.setProperty('--k', k);
-  };
-  const frame = () => {
-    raf = 0;
-    // блок закреплен (sticky) внутри высокой обертки: пока она прокручивается, развертка складывается
-    const r = box.parentElement.getBoundingClientRect(), top0 = parseFloat(getComputedStyle(box).top) || 0;
-    const t = clamp((top0 - r.top) / Math.max(1, r.height - box.offsetHeight - 40));
-    const f = ease(clamp(t / .5)), s = ease(clamp((t - .15) / .55)), m = ease(clamp((t - .3) / .5)), land = ease(clamp((t - .7) / .3));
-    open += (wantOpen * land - open) * .12; px += (tx - px) * .1; py += (ty - py) * .1;
-    const deg = 90 * f;
-    arms.forEach(a => { const [ax, sg] = hinge[a.classList[2]]; a.style.transform = `rotate${ax}(${sg * deg}deg)`; });
-    box.style.setProperty('--s', s);
-    const yaw = (-32 + px * 28) * s, tilt = (-16 + py * 8) * s;
-    world.style.transform = `scale(${mix(1, zoom, s)}) rotateX(${tilt}deg) rotateY(${yaw}deg)`;
-    const base = TALL / 2 + 200;   // дно чуть ниже центра: сверху остается место для крышки и флакона
-    body.style.transform = `translate3d(${mix(bc[0], 0, s) * k}px,${mix(bc[1], base, s) * k}px,0) rotateX(${-90 * s}deg)`;
-    // открытая крышка поднимается и отъезжает вбок, чтобы флакон выехал из коробки
-    const lift = (1 - land) * 360 + open * 320;
-    lid.style.transform = `translate3d(${(mix(lc[0], 0, m) + open * SIDE * 1.5) * k}px,${mix(lc[1], base - TALL - lift, m) * k}px,0) rotateY(${90 * m}deg) rotateX(${90 * m}deg)`;
-    if (flacon) {
-      flacon.style.opacity = land;
-      flacon.style.transform = `translate3d(-50%,${(base - 8 - open * 660) * k}px,0) rotateY(${-yaw}deg)`;
-      flacon.style.width = `${SIDE * .78 * k}px`;
-    }
-    if (seen && (Math.abs(wantOpen * land - open) > .002 || Math.abs(tx - px) + Math.abs(ty - py) > .002)) raf = requestAnimationFrame(frame);
-  };
-  const go = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  size();
-  new ResizeObserver(() => { size(); go(); }).observe(box);
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }).observe(box);
-  // кейс прокручивается внутри своего окна, поэтому слушаем прокрутку любого элемента (capture)
-  document.addEventListener('scroll', () => { if (seen) go(); }, { passive: true, capture: true });
-  box.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
-    const r = box.getBoundingClientRect();
-    tx = (e.clientX - r.left) / r.width - .5; ty = (e.clientY - r.top) / r.height - .5; wantOpen = 1; go();
-  });
-  box.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; tx = ty = 0; wantOpen = 0; go(); });
-  box.addEventListener('click', () => { wantOpen = wantOpen ? 0 : 1; go(); });   // на телефоне — по нажатию
-}
 // { pipe: { share, left, bridge, right, merge } } — схема совместного продакшна (см. Ростех):
 // share — доля работы полосой; left и right — две программы и кто в них работал, bridge — как сцена переехала из одной в другую,
 // merge — где всё сошлось. mine: true — этап мой (темная заливка). У этапа: who, tool, items — список дел,
@@ -2570,7 +2490,6 @@ function galleryItem(x){
   if (x && x.clips) return clipsHTML(x);
   if (x && x.phones) return phonesHTML(x);
   if (x && x.morph) return morphHTML(x);
-  if (x && x.fold) return foldHTML(x.fold);
   if (x && x.pipe) return pipeHTML(x.pipe);
   if (x && x.frames) return framesHTML(x.frames);
   // { ctPlayer } — рабочий плеер со сценами, { ctStories } — сторис по очереди; оба рисует cartoon.js (см. «мультик созданный кодом»)
@@ -2579,6 +2498,8 @@ function galleryItem(x){
   if (x && x.vosk) return `<div class="wrap vo-ch"></div>`;
   // { yd: 'way' | 'boxes' } — живые блоки кейса Яндекс Доставки (линия этапов с коробкой, коробки с эмоциями), рисует delivery.js
   if (x && x.yd) return `<div class="wrap yd-ch" data-yd="${x.yd}"></div>`;
+  // { rx: 'box' | 'flat' | 'films' | 'press' } — живой блок кейса «Ростех»; рисует rostech.js
+  if (x && x.rx) return `<section class="rx-ch" data-rx="${x.rx}"></section>`;
   if (x && x.row) return campRow(x.row, x.caption, x.narrow);
   // { screen: [ряды], title, text } — проект во весь экран: название и подпись, под ними ряды картинок; ряд — картинка
   // или список картинок рядом (высокие плакаты — парой), ряд не выше экрана, широкий кадр — во всю ширину.
@@ -2910,6 +2831,8 @@ function renderCase(k, keepScroll){
   if (p.rio) body += `<div class="rio-mount"></div>`;
   // delivery — фотостиль Яндекс Доставки: стена кадров в шапке и живые блоки галереи { yd }; рисует delivery.js
   if (p.delivery) body += `<div class="yd-mount"></div>`;
+  // rostech — ролик для парфюма: упаковка от чертежа до пролета камеры, аниматик, два ролика рядом, коллаж публикаций; рисует rostech.js
+  if (p.rostech) body += `<div class="rx-mount"></div>`;
   // flip — шоурил Bright Side: полоски громкости в цветах кадров, вторая половина переворачивается вместе с музыкой; рисует showreel.js
   if (p.flip) body += `<div class="sr sr-mount"></div>`;
   // sides — шоурил: черновой монтаж идет на объемном блоке, он переворачивается вместе с музыкой,
@@ -2990,7 +2913,6 @@ function renderCase(k, keepScroll){
   caseContent.querySelectorAll('.m3d').forEach(watchMark);
   caseContent.querySelectorAll('.st, .st-grads, .st-pages').forEach(watchStars);
   caseContent.querySelectorAll('.sky').forEach(watchSky);
-  caseContent.querySelectorAll('.fold').forEach(watchFold);
   caseContent.querySelectorAll('.pp, .frames').forEach(el => gdReveal.observe(el));
   // листалка прямо в галерее кейса (без рядов макетов watchCampaigns ее не найдет)
   if (!caseContent.querySelector('.camp-row')) caseContent.querySelectorAll('.case-body .slides').forEach(watchSlides);
@@ -3099,6 +3021,10 @@ function renderCase(k, keepScroll){
   if (yd) caseImport('delivery')
     .then(m => m.mountDelivery(yd, p, { T, pick, openViewer, base: SCRIPT_BASE }))
     .catch(err => console.warn('кейс Яндекс Доставки не загрузился', err));
+  const rx = caseContent.querySelector('.rx-mount');
+  if (rx) caseImport('rostech')
+    .then(m => m.mountRostech(rx, p, { T, pick, openViewer, base: SCRIPT_BASE }))
+    .catch(err => console.warn('кейс Ростеха не загрузился', err));
   const rio = caseContent.querySelector('.rio-mount');
   if (rio) caseImport('rio')
     .then(m => m.mountRio(rio, p, { T, pick, base: SCRIPT_BASE }))
