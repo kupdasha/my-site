@@ -1,11 +1,13 @@
 /* ================================================================
    КЕЙС «МУЗЫКАЛЬНЫЙ КЛИП» (clip.js, поле clip у проекта)
-   Цвета — сайта; свои только у дорожек песни и моделей в раскадровке
-   (без оранжевого). Работает в обеих версиях: светлой и темной.
+   Фон и шрифты — сайта: страница белая (в дружеской версии темная).
+   Своего фона у блоков нет: черным плеер становится только на весь
+   экран. Свой цвет — только синий у аранжировки (без оранжевого).
+   Классы новых блоков — с приставкой c2-.
    ================================================================ */
-.cl{overflow-x:clip;--cl-gap:clamp(72px,9vw,140px);--cl-line:color-mix(in srgb,var(--ink) 14%,transparent)}
+.cl{overflow-x:clip;--cl-gap:clamp(72px,12vw,200px);--cl-line:color-mix(in srgb,var(--ink) 14%,transparent)}
 .cl-ch{margin-bottom:var(--cl-gap)}
-/* последняя глава (клип) не прилипает к кнопке «все работы»: внешний отступ тут съедается, поэтому — внутренний */
+/* последняя глава (альбом) не прилипает к кнопке «все работы»: внешний отступ тут съедается, поэтому — внутренний */
 .cl-ch:last-child{padding-bottom:clamp(40px,5vw,72px)}
 
 /* заголовок главы: подпись слева, заголовок и абзац справа — как в остальных живых кейсах */
@@ -19,18 +21,22 @@
 /* появление главы */
 .cl-viz{opacity:0;transform:translateY(28px);transition:opacity .8s var(--ease) .15s,transform 1s var(--ease) .15s}
 .cl-ch.in .cl-viz{opacity:1;transform:none}
-/* ---------- история: кадр слева, лестница справа ---------- */
+/* ---------- шапка ---------- */
+/* в светлой версии картинки шапки умножаются на фон — ролику это не нужно */
+.case-hero .c2-hero-v{mix-blend-mode:normal!important;background:#0E0F12}
+
+/* ---------- история: кадр слева (в нем идет сам клип), лестница справа ---------- */
 .cl-worlds{--k:0;display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);column-gap:clamp(20px,3vw,48px);row-gap:clamp(18px,2vw,28px);align-items:center}
 .cl-w-frame{grid-column:1;grid-row:1;position:relative;aspect-ratio:16/9;border-radius:var(--r-img);overflow:hidden;background:#0E0F12}
-.cl-w-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity .45s var(--ease),transform 1.8s var(--ease)}
-.cl-w-frame img.on{opacity:1;transform:none}
+.cl-w-frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 /* чем ниже по лестнице, тем темнее кадр по краям */
 .cl-w-frame::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 120% at 50% 40%,transparent 40%,rgba(0,0,0,calc(var(--k) / (var(--n) - 1) * .75)) 100%);transition:background 1s var(--ease)}
 .cl-w-deep{position:absolute;left:clamp(16px,3vw,40px);bottom:clamp(14px,2.4vw,32px);z-index:1;max-width:30ch;color:#FFFFFF;font-weight:500;font-size:clamp(20px,2vw,30px);line-height:1.15;text-wrap:balance;
   opacity:0;transform:translateY(10px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
 .cl-worlds.deep .cl-w-deep{opacity:1;transform:none}
 /* лестница: серые ступеньки-блоки сверху вниз, каждая следующая правее и ниже; текущая — черная, подпись справа */
-.cl-stairs{grid-column:2;grid-row:1;list-style:none;margin:0;padding:0;display:grid;--sw:clamp(34px,3.4vw,50px);--sh:clamp(26px,3.4vh,34px)}
+/* ступени неширокие: лестница с подписями целиком стоит в своей колонке и не вылезает за край текста */
+.cl-stairs{grid-column:2;grid-row:1;list-style:none;margin:0;padding:0;display:grid;--sw:clamp(30px,2.7vw,44px);--sh:clamp(26px,3.4vh,34px)}
 .cl-stairs li{padding-left:calc(var(--i) * var(--sw))}
 .cl-stairs button{display:flex;align-items:center;gap:14px;color:inherit;cursor:pointer;text-align:left;padding:0}
 .cl-st-step{flex:none;width:var(--sw);height:var(--sh);background:color-mix(in srgb,var(--ink) 16%,transparent);transition:background .25s var(--ease)}
@@ -57,48 +63,46 @@
   .cl-w-texts{grid-row:3}
 }
 
-/* ---------- голос: аранжировка, диктофон, модель, всё вместе ---------- */
-.cl-voice{display:grid;gap:clamp(12px,1.4vw,18px)}
-.cl-vrow{--q:0;display:grid;grid-template-columns:minmax(140px,3fr) minmax(0,9fr);gap:clamp(12px,2vw,28px);align-items:center;
-  opacity:calc(.25 + var(--q) * .75)}
-.cl-v-name{font-size:17px;line-height:1.25;text-wrap:balance}
-.cl-s-w{height:clamp(52px,6vw,84px);clip-path:inset(0 calc((1 - var(--q)) * 100%) 0 0)}
-.cl-s-w svg{width:100%;height:100%;display:block;overflow:visible}
-.cl-v-arr path{fill:#2F6BFF}
-.cl-v-memo path{fill:color-mix(in srgb,var(--ink) 38%,transparent)}
-.cl-v-voice path{fill:var(--ink)}
-.cl-v-mix .cl-w-arr{fill:#2F6BFF}
-.cl-v-mix .cl-w-voice{fill:var(--ink)}
-/* модель — плашка посередине между грязной и чистой записью */
-.cl-ai{display:flex;align-items:center;gap:14px;font-size:17px}
-.cl-ai i{flex:1;height:1px;background:var(--cl-line)}
-.cl-ai span{padding:9px 18px 11px;border-radius:999px;background:var(--ink);color:var(--bg);text-align:center;text-wrap:balance;
-  transform:scale(calc(.85 + var(--q) * .15))}
-@media (max-width:640px){.cl-vrow:not(.cl-ai){grid-template-columns:1fr;gap:6px}}
-
-/* ---------- лицо: мозаика из 120 клеток ---------- */
-.cl-face{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(20px,3vw,48px);align-items:center}
-.cl-mosaic{--p:0;display:grid;grid-template-columns:repeat(12,1fr);aspect-ratio:6/5;border-radius:var(--r-img);
-  filter:grayscale(calc(1 - var(--p)));gap:calc((1 - var(--p)) * 6px)}
-.cl-mosaic i{display:block;background-image:var(--img);background-size:1200% 1000%;
-  background-position:calc(var(--x) / 11 * 100%) calc(var(--y) / 9 * 100%);
-  border-radius:calc((1 - var(--p)) * 4px);
-  filter:brightness(calc(var(--b) + (1 - var(--b)) * var(--p)));
-  transform:translate(calc(var(--dx) * (1 - var(--p))),calc(var(--dy) * (1 - var(--p)))) rotate(calc(var(--r) * (1 - var(--p)))) scale(calc(var(--s) + (1 - var(--s)) * var(--p)))}
-.cl-face-side{display:grid}
-.cl-count{grid-area:1 / 1;display:grid;gap:6px;transition:opacity .6s var(--ease),transform .7s var(--ease)}
-.cl-count b{font-weight:500;font-size:clamp(72px,10vw,160px);line-height:.9;letter-spacing:-.03em}
-.cl-count span{font-family:var(--font-read);font-size:clamp(20px,1.7vw,24px);line-height:1.35;max-width:22ch}
-.cl-one{opacity:0;transform:translateY(16px)}
-.cl-face-ch.done .cl-count:not(.cl-one){opacity:0;transform:translateY(-16px)}
-.cl-face-ch.done .cl-one{opacity:1;transform:none}
-.cl-same{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,14px);margin-top:clamp(20px,2.4vw,32px)}
-.cl-shot{display:block;padding:0;border-radius:var(--r-img);overflow:hidden;background:var(--soft);cursor:zoom-in;aspect-ratio:16/9}
-.cl-shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s var(--ease)}
-.cl-shot:hover img{transform:scale(1.05)}
+/* ---------- голос: путь звука одной картинкой, без звука ---------- */
+/* аранжировка синяя — тот же цвет, что был у нее в прежнем виде кейса; голос — цветом текста.
+   Подписи стоят у своих частей картинки: сверху — три этапа голоса, снизу слева — аранжировка */
+.c2-voice{--c2-arr:#2F6BFF;display:grid;row-gap:clamp(8px,1vw,14px);color:var(--ink)}
+.c2-voice canvas{display:block;width:100%;height:clamp(240px,26vw,360px);color:var(--ink)}
+.c2-v-top{position:relative;display:flex;justify-content:space-between;align-items:baseline}
+.c2-v-lab{font-size:17px;line-height:1.25;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .7s var(--ease)}
+.c2-voice.in .c2-v-lab{opacity:1}
+.c2-voice.in .c2-v-lab[data-k="model"]{transition-delay:.7s}
+.c2-voice.in .c2-v-lab[data-k="song"]{transition-delay:1.4s}
+/* «модель голоса» — над своей рамкой */
+.c2-v-lab[data-k="model"]{position:absolute;left:var(--v-mod);top:0;translate:-50% 0}
+@media (prefers-reduced-motion:reduce){.c2-v-lab{transition:none}}
+/* телефон: три названия в одну строку не встают — «модель голоса» опускается строкой ниже, к своей рамке */
 @media (max-width:760px){
-  .cl-face{grid-template-columns:1fr}
-  .cl-same{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .c2-v-top{padding-bottom:28px}
+  .c2-v-lab[data-k="model"]{top:auto;bottom:0}
+}
+
+/* ---------- лицо: портрет проявляется из шума по 120 клеткам, рядом счетчик фотографий ---------- */
+/* сетка та же, что у заголовка главы: счетчик — слева, в колонке подписей, портрет — от оси заголовка до правого края
+   (портрет слева и счетчик справа оставляли справа пустое место, комментарий 31.12) */
+.c2-face{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);align-items:end}
+.c2-f-frame{grid-column:5 / -1;grid-row:1;position:relative;aspect-ratio:6/5;border-radius:var(--r-img);overflow:hidden;background:#0E0F12}
+.c2-f-frame img,.c2-f-frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.c2-f-frame img{object-fit:cover}
+/* холст закрывает фото, только когда ему есть что рисовать; без движения (настройка системы) — готовый портрет */
+.c2-f-frame canvas{visibility:hidden}
+.c2-face.ready .c2-f-frame canvas{visibility:visible}
+.c2-f-side{grid-column:1 / span 4;grid-row:1;display:grid;align-content:end}
+.c2-count{display:grid;gap:6px}
+.c2-count b{font-weight:500;font-size:clamp(72px,12vw,176px);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.c2-count span{font-family:var(--font-read);font-size:clamp(20px,1.7vw,24px);line-height:1.35;max-width:22ch}
+/* телефон: портрет во всю ширину, счетчик под ним — число и подпись в одну строку */
+@media (max-width:760px){
+  .c2-face{row-gap:16px}
+  .c2-f-frame{grid-column:1 / -1}
+  .c2-f-side{grid-column:1 / -1;grid-row:2}
+  .c2-count{grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:end}
+  .c2-count span{padding-bottom:.1em}
 }
 
 /* ---------- дубли: коллаж из миниатюр, по нажатию — крупно ---------- */
@@ -117,23 +121,84 @@
 .cl-rules h3{font-weight:500;font-size:clamp(22px,2vw,28px);line-height:1.1;margin-bottom:10px;text-wrap:balance}
 .cl-rules p{font-family:var(--font-read);font-size:clamp(18px,1.4vw,20px);line-height:1.4}
 @media (max-width:900px){.cl-rules{grid-template-columns:1fr;max-width:40em}}   /* на планшете и телефоне правила столбиком — заголовки не ломаются по словам */
+/* ---------- коллаж дублей: пока кейс листают (класс c2-moving на окне кейса), кадры черно-белые; остановились — цвет ----------
+   цвет уходит быстро, возвращается медленно; только у коллажа — на всей странице Даше было странно (30.12) */
+.c2-bw{transition:filter 1.2s cubic-bezier(.22,1,.36,1)}
+.c2-moving .c2-bw{filter:grayscale(1);transition-duration:.2s}
+@media (prefers-reduced-motion:reduce){.c2-moving .c2-bw{filter:none}}
 
-/* ---------- клип в одну полоску ---------- */
-.cl-score{--x:0;position:relative;padding-top:clamp(120px,14vw,190px);touch-action:pan-y;user-select:none;cursor:ew-resize}
-.cl-peek{position:absolute;left:0;top:0;width:clamp(180px,20vw,300px);pointer-events:none;will-change:transform}
-.cl-thumb{aspect-ratio:16/9;border-radius:var(--r-img);background:var(--soft) var(--sprite) no-repeat;background-size:1000% 900%;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.cl-tc{display:inline-block;margin-top:6px;font-size:16px;font-variant-numeric:tabular-nums;opacity:.7}
-.cl-score .cl-peek{top:0}
-.cl-bar{position:relative;height:clamp(90px,10vw,150px);border-radius:var(--r-img);margin-top:clamp(28px,2.6vw,36px)}
-.cl-cur{position:absolute;top:-10px;bottom:-10px;left:calc(var(--x) * 100%);width:2px;margin-left:-1px;border-radius:2px;background:var(--ink)}
-.cl-marks{position:relative;height:30px;margin-top:10px}
-.cl-marks span{position:absolute;top:0;font-size:16px;line-height:1.2;white-space:nowrap;padding-left:8px;border-left:1px solid var(--ink);opacity:.75}
-.cl-ticks{display:flex;justify-content:space-between;font-size:16px;opacity:.6;margin-top:6px;font-variant-numeric:tabular-nums}
-@media (max-width:760px){.cl-marks{display:none}}
-
-/* ---------- клип целиком ---------- */
-.cl-movie{aspect-ratio:16/9;border-radius:var(--r-img);overflow:hidden;background:#000}
-.cl-movie video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+/* ---------- клип: плеер без рамки и фона (черная рамка была без функции, 31.12); цвета — страницы, черным становится только полный экран ---------- */
+.c2-player{--x:0;--pc:var(--ink);--pb:var(--bg);--lh:clamp(40px,4.4vw,64px);--lg:4px;--vg:clamp(14px,1.6vw,22px);color:var(--pc);
+  display:grid;grid-template-columns:minmax(140px,3fr) minmax(0,9fr);grid-template-rows:auto var(--lh) var(--lh) auto;column-gap:clamp(12px,2vw,28px);row-gap:var(--lg)}
+/* кадр стоит ровно над дорожками (та же колонка): отметка времени идет прямо под ним, клип и обе дорожки помещаются в один экран;
+   слева от кадра, над названиями дорожек, — пуск и время */
+.c2-screen{grid-column:2;grid-row:1;margin-bottom:calc(var(--vg) - var(--lg));position:relative;aspect-ratio:16/9;border-radius:var(--r-img);overflow:hidden;background:#000000}
+/* у нескольких планов клипа по верхнему и нижнему краю черные полоски в 3–4 px — на белой странице их видно, поэтому кадр увеличен на 1% */
+.c2-screen video{display:block;width:100%;height:100%;object-fit:cover;background:#000000;cursor:pointer;scale:1.01}
+.c2-big{position:absolute;left:50%;top:50%;width:clamp(72px,7vw,104px);aspect-ratio:1;margin:0;translate:-50% -50%;border-radius:50%;background:#FFFFFF;color:#08090B;
+  display:grid;place-items:center;padding:0;cursor:pointer;transition:scale .35s var(--ease),opacity .3s var(--ease)}
+.c2-big svg{width:42%;height:42%;margin-left:6%}
+.c2-big:hover{scale:1.06}
+.c2-player.playing .c2-big{opacity:0;scale:.9;pointer-events:none}
+/* звук и полный экран — в углу кадра */
+.c2-corner{position:absolute;right:clamp(10px,1.2vw,16px);bottom:clamp(10px,1.2vw,16px);display:flex;gap:8px}
+.c2-ib{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:#0E0F12;color:#FFFFFF;cursor:pointer;transition:scale .25s var(--ease)}
+.c2-ib:hover{scale:1.08}
+.c2-ib svg{width:22px;height:22px;display:block}
+/* лента: слева названия миров, справа две дорожки (как у дорожек песни выше), под ними метки сцен; ячейки ленты стоят в сетке плеера */
+.c2-tl{display:contents}
+.c2-tl-name{grid-column:1;align-self:center;font-size:17px;line-height:1.25;font-weight:500}
+.c2-tl-name[data-w="1"]{grid-row:2}
+.c2-tl-name[data-w="0"]{grid-row:3}
+.c2-tl-body{grid-column:2;grid-row:2 / span 2;position:relative;display:grid;grid-template-rows:var(--lh) var(--lh);row-gap:var(--lg);cursor:pointer;touch-action:pan-y;outline-offset:6px}
+/* дорожка: тонкая линия на всю длину клипа; где клип в этом мире — кадры */
+.c2-lane{position:relative;background:linear-gradient(var(--cl-line),var(--cl-line)) 0 50% / 100% 1px no-repeat}
+.c2-seg{position:absolute;top:0;bottom:0;border-radius:3px;overflow:hidden;background:var(--cl-line)}
+/* --lanes и --sprite — адреса картинок с кадрами: их ставит clip.js, когда плеер подходит к экрану */
+.c2-player .c2-pre{display:none!important}
+.c2-seg i{position:absolute;top:0;bottom:0;background-image:var(--lanes);background-repeat:no-repeat;background-size:1400% 1200%}
+/* тонкая рамка поверх кадров: светлые кадры не сливаются с белой страницей */
+.c2-seg::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 16%,transparent);pointer-events:none}
+.c2-cur{position:absolute;top:-6px;bottom:-6px;left:calc(var(--x) * 100%);width:2px;margin-left:-1px;border-radius:2px;background:var(--pc);box-shadow:0 0 0 1px var(--pb);pointer-events:none}
+.c2-peek{position:absolute;left:0;bottom:calc(100% + 14px);width:clamp(160px,15vw,224px);display:grid;gap:6px;justify-items:start;opacity:0;pointer-events:none;transition:opacity .2s var(--ease);will-change:transform;z-index:2}
+.c2-tl-body:hover .c2-peek,.c2-player.scrub .c2-peek{opacity:1}
+.c2-thumb{width:100%;aspect-ratio:16/9;border-radius:4px;background:#000000 var(--sprite) no-repeat;background-size:1000% 900%;box-shadow:0 0 0 1px var(--pb),0 0 0 2px color-mix(in srgb,var(--pc) 30%,transparent)}
+.c2-peek span{font-size:16px;line-height:1;font-variant-numeric:tabular-nums;padding:5px 8px 6px;border-radius:4px;background:var(--pc);color:var(--pb)}
+.c2-tl-ctl{grid-column:1;grid-row:1;align-self:end;display:flex;align-items:center;gap:12px;margin-bottom:calc(var(--vg) - var(--lg))}
+.c2-pp{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:var(--pc);color:var(--pb);cursor:pointer;transition:scale .25s var(--ease)}
+.c2-pp:hover{scale:1.08}
+.c2-pp svg{width:22px;height:22px;display:block}
+.c2-tc,.c2-dur{font-size:17px;line-height:1;font-variant-numeric:tabular-nums}
+.c2-tc{min-width:3.2ch}
+.c2-dur{opacity:.55;margin-left:-6px}
+.c2-marks{grid-column:2;grid-row:4;position:relative;height:28px;margin-top:clamp(8px,1vw,14px)}
+.c2-marks button{position:absolute;top:0;font-size:16px;line-height:1.2;white-space:nowrap;padding:2px 0 2px 8px;border-left:1px solid color-mix(in srgb,var(--pc) 45%,transparent);color:inherit;opacity:.7;cursor:pointer;transition:opacity .2s}
+.c2-marks button:hover{opacity:1}
+/* метка, которой не хватает места до правого края, встает слева от своей отметки (класс ставит clip.js) */
+.c2-marks button.r{translate:-100% 0;padding:2px 8px 2px 0;border-left:0;border-right:1px solid color-mix(in srgb,var(--pc) 45%,transparent)}
+/* на весь экран: фон черный (здесь он нужен), ролик занимает все, лента остается внизу */
+.c2-player:fullscreen{--pc:#FFFFFF;--pb:#000000;--cl-line:rgba(255,255,255,.24);background:#000000;padding:clamp(12px,1.6vw,24px);grid-template-rows:minmax(0,1fr) var(--lh) var(--lh) auto;align-content:stretch}
+.c2-player:fullscreen .c2-screen{grid-column:1 / -1;aspect-ratio:auto;height:auto;min-height:0;border-radius:0}
+.c2-player:fullscreen .c2-tl-ctl{grid-row:4;align-self:center;margin:clamp(8px,1vw,14px) 0 0}
+.c2-player:fullscreen .c2-screen video{object-fit:contain;scale:1}
+/* под плеером — про цвет: подпись слева, текст справа, как у заголовков глав */
+.c2-color{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);margin-top:clamp(48px,6vw,88px)}
+.c2-color .cl-label{grid-column:1 / span 3}
+.c2-color .cl-text{grid-column:5 / -1;max-width:46ch}
+/* телефон: все в одну колонку — кадр во всю ширину, под ним пуск и время, дорожки с названиями сверху и снизу; меток сцен нет */
+@media (max-width:760px){
+  .c2-player{--lh:44px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto var(--lh) var(--lh) auto}
+  .c2-screen{grid-column:1;margin-bottom:0}
+  .c2-tl-ctl{grid-column:1;grid-row:2;align-self:auto;margin:10px 0 14px}
+  .c2-tl-name{grid-column:1}
+  .c2-tl-name[data-w="1"]{grid-row:3;margin-bottom:4px}
+  .c2-tl-name[data-w="0"]{grid-row:6;margin-top:4px}
+  .c2-tl-body{grid-column:1;grid-row:4 / span 2}
+  .c2-marks{display:none}
+  .c2-peek{width:144px}
+  .c2-color{row-gap:12px}
+  .c2-color .cl-label,.c2-color .cl-text{grid-column:1 / -1}
+}
 
 /* ---------- альбом «Белая радуга» ---------- */
 .cl-album-v{aspect-ratio:16/9;border-radius:var(--r-img);overflow:hidden;background:#000}
@@ -142,5 +207,13 @@
 .cl-album-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,48px);margin-top:clamp(24px,3vw,40px)}
 .cl-album-more p{font-family:var(--font-read);font-size:clamp(18px,1.5vw,22px);line-height:1.45;max-width:40ch}
 .cl-album-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(24px,3vw,40px)}
+/* при наведении кнопка площадки берет цвет самого сервиса (просьба 30.12): VK — синий, Яндекс Музыка — желтый, Apple Music — красный;
+   площадка определяется по адресу ссылки; в дружеской версии ножки перекрашиваются вместе с кнопкой */
+:root .cl-album-links .btn[href*="vk.ru"]:hover,:root .cl-album-links .btn[href*="vk.com"]:hover{background:#0077FF;color:#FFFFFF}
+:root .cl-album-links .btn[href*="vk.ru"]:hover .legs i,:root .cl-album-links .btn[href*="vk.com"]:hover .legs i{background:#0077FF}
+:root .cl-album-links .btn[href*="music.yandex"]:hover{background:#FFDB4D;color:#1D222A}
+:root .cl-album-links .btn[href*="music.yandex"]:hover .legs i{background:#FFDB4D}
+:root .cl-album-links .btn[href*="music.apple"]:hover{background:#FA243C;color:#FFFFFF}
+:root .cl-album-links .btn[href*="music.apple"]:hover .legs i{background:#FA243C}
 @media (max-width:1024px){.cl-album-more{grid-template-columns:1fr}}
 
