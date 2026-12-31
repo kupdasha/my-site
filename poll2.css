@@ -1,0 +1,247 @@
+/* ================================================================
+   КЕЙС «ИНТЕРАКТИВНЫЕ ПРЕЗЕНТАЦИИ», НОВЫЙ ВИД (poll2.js, поле poll2)
+   Страница — сайта: белая (в дружеской версии темная), шрифты и размеры
+   заголовков глав — как в прежнем poll.css. Своего фона у блоков нет:
+   экраны и телефон стоят прямо на странице. Темный — только зал в начале
+   (блок-витрина) и сам экран программы.
+   ================================================================ */
+.p2{--p2-gap:clamp(96px,11vw,176px);--v-scr:#0B0B14;--v-dev:#17181C;--v-bg:#F0F2F5;--v-acc:#5B4BFF;--v-acc2:#8B7BFF;--v-soft:#ECEAFF;--v-soft-ink:#4A3BD8;--p2-tile:#EEF0F4;--p2-tile-ink:#17181C}
+:root[data-theme="dark"] .p2{--v-dev:#2E3038;--p2-tile:#1B1D23;--p2-tile-ink:#F4F4F6;--v-soft:#26234A;--v-soft-ink:#C9C2FF}
+.p2-mount{overflow-x:clip}
+.p2-ch{margin-bottom:var(--p2-gap)}
+.p2-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* заголовок главы: та же сетка и те же шрифты, что у остальных кейсов */
+.p2-head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);row-gap:20px;margin-bottom:clamp(36px,4.4vw,64px)}
+.p2-label{grid-column:1 / span 3;grid-row:1}
+.p2-title{grid-column:5 / -1;font-weight:500;font-size:clamp(32px,4.2vw,60px);line-height:1.04;letter-spacing:-.01em;max-width:18ch;text-wrap:balance}
+.p2-text{grid-column:5 / -1;font-family:var(--font-read);font-size:clamp(20px,1.8vw,26px);line-height:1.4;max-width:40ch}
+.p2-w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+.p2-w > span{display:inline-block;transform:translateY(105%);transition:transform .9s var(--ease) calc(var(--i) * 55ms)}
+.p2-ch.in .p2-w > span{transform:none}
+.p2-text,.p2-label,.p2-net,.p2-try{opacity:0;transform:translateY(16px);transition:opacity .8s var(--ease) .25s,transform .9s var(--ease) .25s}
+.p2-ch.in :is(.p2-text,.p2-label,.p2-net,.p2-try){opacity:1;transform:none}
+.p2-stage{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease) .3s,transform 1.1s var(--ease) .3s}
+.p2-ch.in .p2-stage{opacity:1;transform:none}
+
+/* ---------- рамки программы ---------- */
+/* экран зала: настоящая страница программы 1280 × 720, ужатая под блок */
+.p2-scr{position:relative;aspect-ratio:16/9;border-radius:clamp(8px,.9vw,14px);background:var(--v-scr);overflow:hidden;isolation:isolate}
+.p2-scr iframe,.p2-ph iframe{position:absolute;left:0;top:0;border:0;display:block;transform-origin:0 0;opacity:0;transition:opacity .6s var(--ease)}
+.p2-scr.live iframe,.p2-ph.live iframe{opacity:1}
+/* телефон участника: темный корпус, внутри настоящая страница участника */
+.p2-tel{position:relative;aspect-ratio:9/18.6;border-radius:clamp(30px,3vw,42px);background:var(--v-dev);padding:clamp(7px,.7vw,10px)}
+.p2-tel-in{position:relative;height:100%;border-radius:clamp(23px,2.3vw,33px);background:var(--v-bg);overflow:hidden;isolation:isolate}
+.p2-ph{position:absolute;inset:clamp(26px,2.5vw,34px) 0 0 0;background:var(--v-bg)}
+/* вырез камеры: страница участника начинается под ним, как в настоящем телефоне */
+.p2-island{position:absolute;left:50%;top:clamp(7px,.7vw,10px);z-index:4;width:28%;height:clamp(14px,1.4vw,19px);border-radius:99px;background:var(--v-dev);translate:-50% 0;pointer-events:none}
+:root[data-theme="dark"] .p2-island{background:#0E0F12}
+/* палец-подсказка: кружок касания поверх страницы участника */
+.p2-finger{position:absolute;left:0;top:0;z-index:3;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(23,24,28,.26);opacity:0;pointer-events:none;
+  transition:transform .5s var(--ease),opacity .3s,scale .17s}
+.p2-finger.on{opacity:1}
+.p2-finger.tap{scale:.72}
+
+/* ---------- hall: зал в самом начале ---------- */
+.p2-top{margin-bottom:clamp(64px,8vw,120px)}
+.case-body:has(> .p2-top){padding-top:clamp(24px,3vw,44px)}
+/* сцена в один экран закреплена под полоской «все работы»: пока посетитель листает (до полутора экранов), она стоит на месте и доигрывает
+   (лес рук → волна «руки → телефоны» → ответы). Без закрепления ее пролистывали, не досмотрев (комментарий Даши 31.12) */
+.p2-hall{position:relative;height:calc(max(480px,100svh - var(--case-bar,76px)) * 2.6)}
+.p2-hall-pin{position:sticky;top:var(--case-bar,76px);height:calc(100svh - var(--case-bar,76px));min-height:480px;padding:clamp(8px,1.2vw,16px) 0 0}
+/* экраны зала нажатий не ждут: курсор над экраном в зале достается странице (к нему тянутся руки), а палец над любым экраном листает страницу */
+.p2-scr iframe{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.p2-hall{height:auto}.p2-hall-pin{position:relative;top:0}}
+.p2-hall-pin > .wrap{width:100%;height:100%}
+/* зал: своего фона нет — экран стоит на странице, руки перед ним (светлая студия; в темноту не возвращать) */
+.p2-room{position:relative;height:100%;isolation:isolate}
+/* экран крупный (текст на нем должен читаться), руки стоят перед его нижней частью */
+.p2-room-scr{position:absolute;left:50%;top:0;width:min(88%,calc((max(480px,100svh - var(--case-bar,76px)) - 40px) * .78 * 16 / 9));transform:translateX(-50%)}
+.p2-hands{position:absolute;left:calc(var(--pad, 0px) * -1);right:calc(var(--pad, 0px) * -1);top:0;bottom:0;z-index:2;pointer-events:none;
+  /* низ тает широкой мягкой маской: среза рукавов не видно, руки растворяются в странице */
+  --fh:calc(max(480px,100svh - var(--case-bar,76px)) * .2);   /* высота зоны, где руки тают: вся она ниже экрана — над темным экраном руки плотные, иначе он просвечивал сквозь ладони */
+  --fade:linear-gradient(to top,transparent 0,rgba(0,0,0,.1) calc(var(--fh) * .16),rgba(0,0,0,.4) calc(var(--fh) * .42),rgba(0,0,0,.78) calc(var(--fh) * .72),#000 var(--fh));-webkit-mask-image:var(--fade);mask-image:var(--fade)}
+.p2-hands canvas{display:block;width:100%;height:100%}
+/* руки картинками: каждая рука — своя картинка, двигается сама (poll2-crowd.js) */
+.p2-crowd{position:absolute;inset:0;overflow:hidden}
+.p2-arm{position:absolute;left:0;top:0;display:block;will-change:transform;backface-visibility:hidden}
+.p2-arm b{position:absolute;display:block;background-repeat:no-repeat;opacity:0;transition:opacity .2s}
+/* в дружеской версии черный рукав сливался с черной страницей и ладонь висела в воздухе: темное чуть высветляется */
+:root[data-theme="dark"] .p2-arm{filter:contrast(.86) brightness(1.1)}
+.p2-fly{position:absolute;inset:0;z-index:3;pointer-events:none}
+/* голос зала: точка летит от телефона к своей полосе */
+.p2-vote{position:absolute;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--v-acc2)}
+
+/* ---------- join: экран зала и телефон ---------- */
+/* вся сцена помещается в окно: телефон по высоте окна, экран — в оставшуюся ширину */
+.p2-duo{--h:clamp(360px,calc(100svh - var(--case-bar,76px) - 72px),580px);display:grid;grid-template-columns:minmax(0,1fr) calc(var(--h) * 9 / 18.6);column-gap:clamp(28px,4.4vw,72px);align-items:center}
+.p2-duo-scr{justify-self:end;width:min(100%,calc(var(--h) * .94 * 16 / 9))}
+/* камера телефона: видоискатель с тем же QR, что на экране зала */
+.p2-cam{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:#22242A;transition:opacity .4s var(--ease)}
+.p2-cam-qr{width:60%;aspect-ratio:1;border-radius:8px;background:#fff;padding:5%;opacity:.3;filter:blur(4px);transform:scale(.78) rotate(-5deg);transition:opacity .6s,filter .8s,transform 1s var(--ease)}
+.p2-cam-qr img{display:block;width:100%;height:100%;image-rendering:pixelated}
+.p2-duo[data-s="1"] .p2-cam-qr{opacity:1;filter:none;transform:none}
+.p2-cam-c{position:absolute;left:14%;right:14%;aspect-ratio:1;top:50%;translate:0 -50%;--c:rgba(255,255,255,.9);transition:scale .6s var(--ease);background:
+  linear-gradient(var(--c),var(--c)) 0 0 / 24px 4px no-repeat,linear-gradient(var(--c),var(--c)) 0 0 / 4px 24px no-repeat,
+  linear-gradient(var(--c),var(--c)) 100% 0 / 24px 4px no-repeat,linear-gradient(var(--c),var(--c)) 100% 0 / 4px 24px no-repeat,
+  linear-gradient(var(--c),var(--c)) 0 100% / 24px 4px no-repeat,linear-gradient(var(--c),var(--c)) 0 100% / 4px 24px no-repeat,
+  linear-gradient(var(--c),var(--c)) 100% 100% / 24px 4px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100% / 4px 24px no-repeat}
+.p2-duo[data-s="1"] .p2-cam-c{--c:var(--v-acc2);scale:.95}
+.p2-cam-l{position:absolute;left:18%;right:18%;top:36%;height:3px;border-radius:2px;background:var(--v-acc2);opacity:0}
+.p2-duo[data-s="1"] .p2-cam-l{animation:p2Scan 1.2s var(--ease-io) .45s infinite}
+@keyframes p2Scan{0%{top:36%;opacity:0}15%,85%{opacity:1}100%{top:64%;opacity:0}}
+.p2-duo[data-s="2"] .p2-cam{opacity:0;pointer-events:none}
+
+/* ---------- kinds: один экран и меню видов слайдов ---------- */
+.p2-solo{--rw:min(100%,max(440px,calc((100svh - var(--case-bar,76px) - 196px) * 16 / 9)));display:flex;flex-direction:column;align-items:center;gap:clamp(16px,1.8vw,24px)}
+.p2-solo-scr{width:var(--rw)}
+/* меню шире экрана: названия видов целиком и не мельче 16 px */
+.p2-tiles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;width:100%;max-width:1120px}
+/* плитка — как в меню «Добавить слайд»: значок программы и название */
+.p2-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-height:104px;padding:14px 4px 14px;border-radius:16px;background:var(--p2-tile);color:var(--p2-tile-ink);
+  font-size:16px;line-height:1.15;text-align:center;cursor:pointer;overflow:hidden;transition:background .25s,color .25s}
+.p2-tile svg{width:48px;height:32px;flex:none;fill:currentColor}
+.p2-tile span{text-wrap:balance}
+.p2-tile.on{background:var(--v-soft);color:var(--v-soft-ink)}
+.p2-tile-t{position:absolute;left:16px;right:16px;bottom:7px;height:3px;border-radius:2px;background:var(--v-acc);transform:scaleX(0);transform-origin:0 50%}
+.p2-tile.run .p2-tile-t{animation:p2T var(--ms,6s) linear both}
+@keyframes p2T{to{transform:none}}
+.p2-tile:focus-visible,.p2-cell:focus-visible,.p2-look:focus-visible,.p2-net:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* ---------- deck: страницы PDF и вопросы одной лентой ---------- */
+.p2-film{--sa:#0E0E12;--sb:#fff;--rw:min(100% - 72px,max(440px,calc((100svh - var(--case-bar,76px) - 208px) * 16 / 9)));display:grid;grid-template-columns:var(--rw) 40px;justify-content:center;column-gap:32px;row-gap:clamp(12px,1.4vw,18px);align-items:center}
+.p2-film-scr{grid-column:1;grid-row:1}
+/* оформление: кружки — настоящие темы программы (фон и акцент) */
+.p2-looks{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:14px}
+.p2-look{width:40px;height:40px;border-radius:50%;cursor:pointer;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);transition:transform .3s var(--ease),box-shadow .3s}
+:root:not([data-theme="dark"]) .p2-look{box-shadow:inset 0 0 0 1px var(--line)}
+.p2-look:hover{transform:scale(1.08)}
+/* кольцо выбранного — цвета текста страницы: фиолетовое вокруг желтого кружка читалось как «желтое рядом с синим» */
+.p2-look.on,:root:not([data-theme="dark"]) .p2-look.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+/* лента: страницы PDF и вопросы между ними */
+.p2-strip{grid-column:1;grid-row:2;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,.9vw,12px)}
+/* миниатюры не приглушаются: переключатель оформления перекрашивает всю ленту, и это должно быть видно; текущий слайд отмечен кольцом, как текущее оформление */
+.p2-cell{position:relative;display:grid;place-items:center;aspect-ratio:16/9;border-radius:6px;background:var(--sa);color:var(--sb);overflow:hidden;cursor:pointer;transition:box-shadow .3s,transform .3s var(--ease),background .5s var(--ease),color .5s var(--ease)}
+.p2-cell img{display:block;width:100%;height:100%;object-fit:cover}
+.p2-cell svg{width:38%;height:auto;fill:currentColor}
+.p2-cell:hover{transform:translateY(-2px)}
+.p2-cell.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+/* светлое оформление на белой странице — у экрана и у миниатюр тонкая серая рамка */
+.p2-film.light .p2-cell::after,.p2-scr.light::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line);pointer-events:none}
+:root[data-theme="dark"] .p2-film.light .p2-cell::after,:root[data-theme="dark"] .p2-scr.light::after{display:none}
+
+/* ---------- local: пульт ведущего на ноутбуке и общий экран ---------- */
+/* выключатель «интернет»: как в кейсе «русский офис», стоит под текстом главы */
+.p2-net{grid-column:5 / -1;justify-self:start;display:inline-flex;align-items:center;gap:14px;min-height:44px;margin-top:4px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:clamp(20px,1.8vw,26px);line-height:1;cursor:pointer}
+.p2-net-k{position:relative;flex:none;width:60px;height:34px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--ink);transition:background .35s var(--ease)}
+.p2-net-k::after{content:"";position:absolute;left:5px;top:5px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .45s var(--ease),background .35s}
+.p2-net[aria-checked="true"] .p2-net-k{background:var(--ink)}
+.p2-net[aria-checked="true"] .p2-net-k::after{transform:translateX(26px);background:var(--bg)}
+.p2-net > span{padding-bottom:3px;transition:opacity .35s}
+.p2-net[aria-checked="false"] > span{text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.55}
+/* слева ноутбук ведущего с пультом, справа экран зала: что нажато на пульте, то и на экране */
+.p2-desk{--h:clamp(300px,calc(100svh - var(--case-bar,76px) - 96px),560px);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);column-gap:clamp(20px,3vw,48px);align-items:center;max-width:calc(var(--h) * 1.6 * 1.68);margin:0 auto}
+.p2-lap{position:relative;padding:0 5%}
+.p2-lap-in{position:relative;aspect-ratio:1120 / 700;border:clamp(6px,.6vw,9px) solid var(--v-dev);border-bottom-width:clamp(8px,.8vw,12px);border-radius:clamp(10px,1vw,14px) clamp(10px,1vw,14px) 0 0;background:var(--v-bg);overflow:hidden;isolation:isolate}
+.p2-lap-base{display:block;height:clamp(9px,.9vw,13px);margin:0 -5.5%;border-radius:0 0 12px 12px;background:var(--v-dev)}
+.p2-con{position:absolute;inset:0;background:var(--v-bg)}
+.p2-con iframe{position:absolute;left:0;top:0;border:0;display:block;transform-origin:0 0;opacity:0;transition:opacity .6s var(--ease)}
+.p2-con.live iframe{opacity:1}
+/* на сенсорном экране пульт только показывает (кнопки жмет курсор-подсказка): у пульта свои прокручиваемые колонки, палец над ноутбуком листал бы их, а не страницу */
+@media (pointer:coarse){.p2-con iframe{pointer-events:none}}
+/* курсор-подсказка на пульте: стрелка сама нажимает «Следующий» */
+.p2-finger.p2-arrow{width:22px;height:30px;margin:0;border-radius:0;background:#17181C;clip-path:polygon(0 0,0 76%,24% 59%,40% 96%,54% 90%,38% 55%,68% 55%);filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
+
+/* демо под последней сценой — в колонке текста */
+.p2-try{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:clamp(48px,6vw,88px) 0 0 calc(33.333% + .333 * clamp(16px,2vw,28px));transition-delay:.45s}
+.p2-try-title{font-size:clamp(22px,1.8vw,28px);font-weight:500;line-height:1.15}
+.p2-try-text{font-family:var(--font-read);font-size:19px;line-height:1.4;max-width:30ch}
+.p2-try-btn{margin-top:8px}
+/* кнопка демо — лаймовая в обеих версиях, как у анонимайзера и студии навигации */
+:root .p2-try .p2-try-btn{background:var(--accent);color:var(--accent-text)}
+:root .p2-try .p2-try-btn::after{display:block}
+:root .p2-try .p2-try-btn:hover{background:var(--ink);color:var(--bg)}
+
+@media (prefers-reduced-motion:reduce){
+  .p2-w > span,.p2-text,.p2-label,.p2-stage,.p2-net,.p2-try{transition:none;transform:none;opacity:1}
+  .p2-cam-l{animation:none}
+}
+
+/* дружеская (темная) версия: темные экраны на темной странице — с тонкой рамкой, иначе сливаются */
+:root[data-theme="dark"] .p2-scr::after,:root[data-theme="dark"] .p2-film:not(.light) .p2-cell::after{content:"";display:block;position:absolute;inset:0;z-index:5;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.11);pointer-events:none}
+:root[data-theme="dark"] .p2-look{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+:root[data-theme="dark"] .p2-look.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+
+/* ================================================================
+   ПЛАНШЕТ СТОЯ И ТЕЛЕФОН (31.12). Границы — те же, что у сайта и в poll2.js: до 900 px и до 700 px.
+   Размер страницы программы в рамках считает poll2.js (size у frame) — здесь только раскладка и пропорции рамок.
+   ================================================================ */
+@media (max-width:900px){
+  /* заголовок главы: подпись над заголовком, все от левого края — как у остальных кейсов */
+  .p2-label,.p2-title,.p2-text,.p2-net{grid-column:1 / -1}
+  .p2-label{grid-row:auto;margin-bottom:-4px;padding-top:0}
+  .p2-head{margin-bottom:clamp(24px,4.4vw,40px)}
+  .p2-try{margin-left:0}
+
+  /* вход: экран и телефон рядом, экран 4:3 — страница программы на нем рисуется мельче, текст крупнее */
+  .p2-duo{--h:clamp(360px,calc(100svh - var(--case-bar,76px) - 72px),520px);column-gap:clamp(16px,3vw,28px)}
+  .p2-duo .p2-scr{aspect-ratio:4/3}
+
+  /* виды слайдов: меню в два ряда по пять */
+  .p2-solo{--rw:min(100%,max(440px,calc((100svh - var(--case-bar,76px) - 300px) * 16 / 9)))}
+  .p2-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+  /* пульт и экран — друг под другом: рядом на узком экране оба выходили слишком мелкими */
+  .p2-desk{grid-template-columns:minmax(0,1fr);row-gap:clamp(16px,3vw,24px);max-width:none}
+  .p2-lap{padding:0 4%}
+  .p2-desk-scr{width:min(100%,560px);justify-self:center}
+}
+/* зал в стоячем окне: экран выше (почти 4:3), сцена — экран и полоса под ним, руки стоят у нижнего края экрана (poll2-crowd.js) */
+@media (max-width:900px) and (orientation:portrait){
+  .p2-hall{--pin:max(480px,100svh - var(--case-bar,76px));--sh:min(calc(var(--pin) * .6),calc((100vw - 2 * var(--pad)) * .78))}
+  .p2-room{height:min(100%,calc(var(--sh) + 178px))}
+  .p2-room-scr{width:100%;height:var(--sh)}
+  .p2-hall .p2-scr{aspect-ratio:auto;height:100%}
+  .p2-hands{--fh:96px}
+}
+/* лежащий телефон: окно ниже сцены — она не закрепляется и идет сама */
+@media (max-height:520px){.p2-hall{height:auto}.p2-hall-pin{position:relative;top:0}}
+
+@media (max-width:700px){
+  .p2{--p2-gap:clamp(72px,20vw,96px)}
+  .p2-title{font-size:clamp(26px,8.4vw,40px)}
+  .p2-text{font-size:19px}
+  .p2-net{font-size:20px}
+
+  /* зал: экран во всю ширину, не ниже 292 px (иначе три полосы ответов не помещаются) и не выше 420 */
+  .p2-hall{--sh:clamp(292px,calc(var(--pin) - 196px),420px)}
+
+  /* вход: экран, под ним телефон; телефон короче — вместе они помещаются в окно */
+  .p2-duo{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .p2-duo-scr{width:100%}
+  .p2-duo-ph{width:min(82%,292px)}
+  .p2-tel{aspect-ratio:9 / 14.4;border-radius:34px;padding:8px}
+  .p2-tel-in{border-radius:27px}
+
+  /* виды слайдов: экран 3:4 (узкий вид программы), меню — лента, листается вбок, текущая плитка сама встает в середину */
+  .p2-solo{--rw:100%;gap:14px}
+  .p2-solo .p2-scr{aspect-ratio:3/4}
+  .p2-tiles{position:relative;display:flex;gap:8px;width:calc(100% + 2 * var(--pad));max-width:none;margin:0 calc(var(--pad) * -1);padding:0 var(--pad);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .p2-tiles::-webkit-scrollbar{display:none}
+  .p2-tile{flex:0 0 92px}
+
+  /* своя презентация: экран, под ним кружки оформлений в ряд и лента слайдов в два ряда (миниатюры крупнее, в них попадает палец) */
+  .p2-film{--rw:100%;grid-template-columns:minmax(0,1fr);row-gap:16px}
+  .p2-looks{grid-column:1;grid-row:2;flex-direction:row;justify-content:center;gap:18px;padding:4px 0}
+  .p2-look{width:44px;height:44px}
+  .p2-strip{grid-row:3;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+
+  /* пульт и экран: ноутбук во всю ширину, в нем крупно левая колонка пульта (view у рамки в poll2.js — кадр 4:3), экран 4:3 */
+  .p2-lap{padding:0 3%}
+  .p2-lap-in{aspect-ratio:4/3}
+  .p2-desk-scr{width:100%}
+  .p2-desk-scr .p2-scr{aspect-ratio:4/3}
+
+  .p2-try{margin-top:56px}
+  .p2-try-btn{align-self:stretch;justify-content:center;text-align:center}
+}

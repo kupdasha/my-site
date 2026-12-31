@@ -83,7 +83,7 @@ document.addEventListener('pause', e => { if (e.target.tagName === 'VIDEO' && !e
 // живые главы кейса: стили начинают грузиться вместе со скриптом, а не после него, — у нового посетителя кейс
 // открывается на один запрос быстрее. Адрес тот же, что потом запросит сам модуль (?v= — номер часа), поэтому
 // его link берет файл из кеша. На локальном превью модули ставят ?v= по миллисекундам — там не подгружаем
-const CASE_CSS = ['audit', 'adhd', 'fleet', 'clip', 'armani', 'kav', 'cartoon', 'akbars', 'suit', 'ventures', 'vector', 'navi', 'anon', 'poll', 'office', 'vkplay', 'fix', 'kidz', 'ball', 'tele', 'isle', 'maket', 'stickers', 'egg', 'showreel', 'showreel2', 'rosatom', 'sport', 'life', 'atomid', 'rosmedia', 'checkup', 'speaker', 'vosk', 'm100', 'booklet', 'rio', 'delivery', 'rostech'];
+const CASE_CSS = ['audit', 'adhd', 'fleet', 'clip', 'armani', 'kav', 'cartoon', 'akbars', 'suit', 'ventures', 'vector', 'navi', 'anon', 'poll2', 'office', 'vkplay', 'fix', 'kidz', 'ball', 'tele', 'isle', 'maket', 'stickers', 'egg', 'showreel', 'showreel2', 'rosatom', 'sport', 'life', 'atomid', 'rosmedia', 'checkup', 'speaker', 'vosk', 'm100', 'booklet', 'rio', 'delivery', 'rostech'];
 // комментарии прямо на странице — только на локальном превью: ?comments включает (помнится во вкладке), ?comments=off выключает; см. comments.js
 (function(){
   if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
@@ -2805,8 +2805,9 @@ function renderCase(k, keepScroll){
   if (p.navi) body += `<div class="nv nv-mount"></div>`;
   // anon — анонимайзер: слово меняется на выдуманное той же длины, документ до и после, что чистится внутри файла, возврат; рисует anon.js
   if (p.anon) body += `<div class="an an-mount"></div>`;
-  // poll — интерактивные презентации: лес рук и телефоны, вход по QR и коду, облако / график / рейтинг, свой PDF, без интернета; рисует poll.js
-  if (p.poll) body += `<div class="pl pl-mount"></div>`;
+  // poll2 — интерактивные презентации (программа «Вслух»): на странице работает сама программа — настоящие экран зала, телефон
+  // участника и пульт ведущего, «встречу» ведет poll2.js; в начале зал — лес рук и телефоны; тексты глав лежат в поле poll
+  if (p.poll2) body += `<div class="p2 p2-mount"></div>`;
   // office — «русский офис»: три редактора в одном окне, рядом, шаблоны, QR, мини-лендинг, закрытый контур, сменный набор; рисует office.js
   if (p.office) body += `<div class="ro ro-mount"></div>`;
   // fix — исправлятор: фотограф снимает толпу, оплата не прошла, до и после, сила нейросети и края, где работает; рисует fix.js
@@ -2969,9 +2970,9 @@ function renderCase(k, keepScroll){
   if (an) caseImport('anon')
     .then(m => m.mountAnon(an, p, { T, pick, openViewer, base: SCRIPT_BASE }))
     .catch(err => console.warn('кейс анонимайзера не загрузился', err));
-  const pl = caseContent.querySelector('.pl-mount');
-  if (pl) caseImport('poll')
-    .then(m => m.mountPoll(pl, p, { T, pick, openViewer, base: SCRIPT_BASE }))
+  const p2m = caseContent.querySelector('.p2-mount');
+  if (p2m) caseImport('poll2')
+    .then(m => m.mountPoll2(p2m, p, { T, pick, openViewer, base: SCRIPT_BASE }))
     .catch(err => console.warn('кейс интерактивных презентаций не загрузился', err));
   const ro = caseContent.querySelector('.ro-mount');
   if (ro) caseImport('office')

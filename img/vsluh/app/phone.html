@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<!--BASE-->
+<script>
+/* прослойка кейса: вместо сервера встреч — страница kupdasha.ru (poll2.js) */
+(() => {
+  const fe = window.frameElement;
+  const host = fe && parent.__vslHost;
+  const cfg = (host && host.cfg(fe)) || { code: '000000', ls: {} };
+  window.__VS = cfg;
+  if (host && host.child) window.__vslHost = host.child(fe);          // копия экрана зала внутри пульта
+  if (cfg.kind === 'console') { window.open = () => null; window.confirm = () => false; window.alert = () => {}; }
+  const mem = new Map(Object.entries(cfg.ls || {}));
+  const ls = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: k => { mem.delete(k); },
+    clear: () => mem.clear(), key: i => [...mem.keys()][i] ?? null, get length() { return mem.size; } };
+  try { Object.defineProperty(window, 'localStorage', { value: ls, configurable: true }); } catch (e) {}
+  const kv = new Map(Object.entries(cfg.kv || {}));
+  const req = fn => { const r = {}; Promise.resolve().then(() => { try { r.result = fn(); } catch (e) {} r.onsuccess && r.onsuccess({ target: r }); }); return r; };
+  const store = { get: k => req(() => kv.get(k)), put: (v, k) => req(() => { kv.set(k, v); }), delete: k => req(() => { kv.delete(k); }) };
+  const db = { transaction: () => { const t = { objectStore: () => store }; setTimeout(() => t.oncomplete && t.oncomplete(), 0); return t; }, createObjectStore: () => store };
+  try { Object.defineProperty(window, 'indexedDB', { value: { open: () => req(() => db) }, configurable: true }); } catch (e) {}
+  window.EventSource = class {
+    constructor(url) { this.url = String(url); this.l = {}; this.readyState = 1; host && host.stream(fe, this); }
+    addEventListener(t, fn) { (this.l[t] = this.l[t] || []).push(fn); }
+    emit(state) { const e = { data: JSON.stringify(state) }; (this.l.state || []).forEach(fn => { try { fn(e); } catch (err) { console.error(err); } }); }
+    close() { this.readyState = 2; host && host.unstream(fe, this); }
+  };
+  window.fetch = async (url, opt) => {
+    const p = String(url).replace(/^[a-z]+:\/\/[^/]*/i, '');
+    let body = null; try { body = opt && opt.body ? JSON.parse(opt.body) : null; } catch (e) {}
+    const data = host ? await host.fetch(fe, p, body) : {};
+    return { ok: true, status: 200, json: async () => data, text: async () => JSON.stringify(data) };
+  };
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Вслух — участник</title>
+<!-- Страница участника намеренно без внешних шрифтов и библиотек:
+     легкость здесь — не оптимизация, а доступность при перегруженном Wi-Fi в зале. -->
+<style>@font-face {
+  font-family: 'Golos Text';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(../../../fonts/GolosText-600-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Golos Text';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(../../../fonts/GolosText-600-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(vendor/manrope-400-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(vendor/manrope-400-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(vendor/manrope-600-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(vendor/manrope-600-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}</style>
+<style>html{scrollbar-width:none}::-webkit-scrollbar{display:none}</style>
+<style>
+  :root{
+    --ink:#17181C; --muted:#8A90A0; --line:#E6E9EF; --bg:#F0F2F5; --surface:#FFFFFF; --sunken:#E6E9EF;
+    --accent:#5B4BFF; --accent-hover:#4A3BEA; --accent-soft:#ECEAFF; --accent-soft-ink:#4A3BD8;
+    --green-soft:#E3F6E8; --ok:#1B8A3F; --yellow-soft:#FFF4D6; --warn:#9A6B00;
+    /* без теней и обводок: поверхности разделяет фон, подъем и фокус — цветное свечение */
+    --shadow-1:none;
+    --glow:0 0 16px color-mix(in srgb, var(--accent) 30%, transparent);
+    --glow-strong:0 0 26px color-mix(in srgb, var(--accent) 46%, transparent);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font:16px/1.5 'Manrope','Golos Text',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+    color:var(--ink); background:var(--bg);
+    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 12px);
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:62px 16px 96px}
+  /* Закрепленная марка слева сверху. Фон совпадает с фоном страницы, поэтому
+     содержимое уходит под нее без видимой границы. */
+  .brand{
+    position:fixed;top:0;left:0;right:0;z-index:60;
+    display:flex;flex-direction:column;gap:4px;align-items:flex-start;
+    padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;
+    background:var(--bg);text-decoration:none;color:var(--ink)
+  }
+  .brand-mark{display:block;height:16px;width:auto;color:currentColor}
+  .brand em{font-style:normal;font-size:11px;line-height:1;color:var(--muted);letter-spacing:.01em}
+  h1{font-size:22px;line-height:1.22;margin:0 0 4px;letter-spacing:-.02em;font-family:'Golos Text','Manrope',-apple-system,sans-serif;font-weight:600}
+  .sub{color:var(--ink-2,#4B5160);font-size:15px;line-height:1.45;margin:0 0 18px}
+  .card{border:0;border-radius:20px;padding:16px;margin-bottom:12px;background:var(--surface);box-shadow:var(--shadow-1)}
+
+  /* тач-цели не меньше 48px — требование доступности */
+  .opt{
+    display:flex;align-items:center;gap:12px;width:100%;min-height:56px;
+    padding:14px 16px;margin-bottom:10px;border:0;
+    border-radius:16px;background:var(--sunken);
+    font:inherit;color:inherit;text-align:left;cursor:pointer;transition:transform .06s;
+  }
+  .opt:active{transform:scale(.985)}
+  .opt[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-soft-ink);font-weight:600}
+  .opt .dot{flex:0 0 22px;height:22px;border-radius:50%;background:#fff}
+  .opt[aria-pressed="true"] .dot{background:var(--accent);box-shadow:var(--glow)}
+  .opt .lbl{flex:1}
+
+  input[type=text],textarea,input[type=number]{
+    width:100%;font:inherit;padding:14px;border:0;
+    border-radius:14px;background:var(--sunken);color:inherit;min-height:52px
+  }
+  input[type=text]:focus-visible,textarea:focus-visible{outline:0;background:var(--surface);box-shadow:var(--glow)}
+  textarea{min-height:110px;resize:vertical}
+  input:focus-visible,textarea:focus-visible,button:focus-visible,[tabindex]:focus-visible{
+    outline:0;box-shadow:var(--glow-strong)
+  }
+  /* Шрифт задаем по частям: сокращенная запись «font: 600 16px/1 inherit»
+     сбрасывала семейство — «inherit» читался как имя шрифта, и кнопка рисовалась
+     системным, заметно мельче окружающего текста. */
+  .btn{
+    width:100%;min-height:58px;border:0;border-radius:999px;background:var(--accent);
+    color:#fff;font-family:inherit;font-size:17px;font-weight:600;line-height:1.2;
+    cursor:pointer;padding:0 20px;box-shadow:var(--shadow-1);
+    transition:transform .06s,background .15s
+  }
+  .btn:active{transform:scale(.985)}
+  .btn:hover{background:var(--accent-hover)}
+  .btn[disabled]{background:#d5d5de;cursor:not-allowed}
+  .btn.ghost{background:var(--surface);color:var(--ink);font-weight:500}
+
+  .pill{display:inline-block;padding:5px 11px;border-radius:999px;background:#f3f3f7;font-size:13.5px;color:#4B5160;font-weight:600}
+  .done{display:inline-flex;align-items:center;gap:8px;color:var(--ok);font-weight:600;font-size:16px;
+    background:var(--green-soft);border-radius:999px;padding:8px 16px}
+
+  .status{
+    position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    background:var(--bg);font-size:13.5px;color:var(--muted);
+    display:flex;justify-content:space-between;align-items:center;gap:10px
+  }
+  .status span{background:var(--surface);border-radius:999px;padding:6px 13px}
+  .banner{padding:12px 14px;border-radius:12px;font-size:14px;margin-bottom:12px}
+  .banner.warn{background:#fff4e0;color:var(--warn)}
+  .banner.info{background:var(--accent-soft);color:#3a2ecc}
+
+  /* результаты на телефоне — для тех, кто сидит далеко и плохо видит экран */
+  .bar{margin-bottom:10px}
+  .bar .row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+  .bar .track{height:10px;border-radius:6px;background:#f0f0f5;overflow:hidden}
+  .bar .fill{height:100%;background:var(--accent);border-radius:6px;transition:width .4s}
+
+  .stmt{padding:14px 0}
+  .stmt:last-child{border-bottom:0}
+  .scale{display:flex;gap:8px;margin-top:10px}
+  .scale button{
+    flex:1;min-height:52px;border:0;border-radius:12px;
+    background:var(--sunken);color:var(--ink);
+    font:inherit;font-size:14px;line-height:1.15;padding:6px 8px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;text-align:center
+  }
+  .scale button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:500}
+
+  .rankrow{display:flex;align-items:center;gap:10px;padding:10px 0}
+  .rankrow .num{width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+    display:grid;place-items:center;font-size:13px;font-weight:500;flex:0 0 auto}
+  .rankrow .name{flex:1}
+  .rankrow button{width:44px;height:44px;border:0;border-radius:11px;background:var(--sunken);font-size:17px;cursor:pointer}
+
+  .slider{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+  .slider input{flex:1;height:44px}
+  .slider .val{min-width:52px;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+
+  /* Поле — заливка, а не рамка. Оси делят его пополам и должны быть отчетливо
+     видны: прежний оттенок почти совпадал с фоном, и осей просто не было. */
+  .grid2{position:relative;width:100%;aspect-ratio:1;border-radius:14px;
+    /* Линию рисуем внутри самого градиента, а не сдвигаем его позицией: при
+       размере фона 100% процентный сдвиг всегда дает ноль, и оси уезжали за край. */
+    background:
+      linear-gradient(to bottom, transparent calc(50% - 1px), #b3b9c9 calc(50% - 1px),
+        #b3b9c9 calc(50% + 1px), transparent calc(50% + 1px)),
+      linear-gradient(to right, transparent calc(50% - 1px), #b3b9c9 calc(50% - 1px),
+        #b3b9c9 calc(50% + 1px), transparent calc(50% + 1px)),
+      var(--sunken);
+    touch-action:none;overscroll-behavior:contain}
+  .grid2 .ax{position:absolute;font-size:11px;color:#6a7183;font-weight:600;
+    pointer-events:none;max-width:44%;line-height:1.2}
+  .grid2 .ax-x{right:8px;bottom:6px;text-align:right}
+  .grid2 .ax-y{left:8px;top:6px}
+  .grid2 .pt{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--accent);
+    box-shadow:var(--glow);cursor:grab;touch-action:none;
+    transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s ease}
+  .grid2 .pt.on{transform:scale(1.28);box-shadow:var(--glow-strong)}
+  .grid2[data-lock] .pt{cursor:default}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .chip{padding:10px 14px;min-height:44px;border:0;border-radius:999px;background:var(--sunken);font:inherit;cursor:pointer}
+  .chip[aria-pressed=true]{background:var(--accent);color:#fff;box-shadow:var(--glow)}
+  .chip.placed{opacity:.55}
+
+  .qa-item{padding:14px 0}
+  .qa-item:last-child{border-bottom:0}
+  .qa-top{display:flex;gap:12px;align-items:flex-start}
+  .vote{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px;min-height:52px;
+    border:0;border-radius:14px;background:var(--sunken);cursor:pointer;justify-content:center;font:inherit}
+  .vote[aria-pressed=true]{color:var(--accent-soft-ink);background:var(--accent-soft)}
+  .reply{margin-top:10px;padding:12px;background:#f6f6fa;border-radius:12px;font-size:14px}
+  .reply b{display:block;margin-bottom:3px;font-size:12px;color:var(--muted);font-weight:600}
+  .slogan{color:#4B5160;font-size:13.5px;font-weight:500;line-height:1.45;text-align:center;margin:12px 0 0}
+  .slogan.left{text-align:left;margin:0 2px 10px}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* --- микроанимации: пружина и мягкие входы, без библиотек --- */
+  :root{--spring:cubic-bezier(.34,1.56,.64,1);--ease-out:cubic-bezier(.22,1,.36,1)}
+  .opt{transition:transform .18s var(--spring),background .18s,box-shadow .2s,color .15s}
+  .opt:active{transform:scale(.97);transition-duration:.06s}
+  .opt[aria-pressed="true"]{animation:optPop .3s var(--spring)}
+  @keyframes optPop{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:scale(1)}}
+  .btn{transition:transform .18s var(--spring),background .18s,box-shadow .2s}
+  .btn:active{transform:scale(.965);transition-duration:.06s}
+  /* iOS красит кнопки без явного цвета системным синим — задаем темный текст всем. */
+  .scale button,.vote,.chip,.rankrow button{color:var(--ink)}
+  .scale button,.vote,.chip,.rankrow button{transition:transform .18s var(--spring),background .18s,color .15s,box-shadow .2s}
+  .scale button:active,.vote:active,.chip:active,.rankrow button:active{transform:scale(.94);transition-duration:.06s}
+  .scale button[aria-pressed=true],.vote[aria-pressed=true],.chip[aria-pressed=true]{animation:optPop .3s var(--spring)}
+  main > *{animation:riseIn .32s var(--ease-out) both}
+  main > *:nth-child(2){animation-delay:.04s} main > *:nth-child(3){animation-delay:.08s}
+  main > *:nth-child(4){animation-delay:.12s} main > *:nth-child(5){animation-delay:.16s}
+  @keyframes riseIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .done{animation:donePop .45s var(--spring)}
+  @keyframes donePop{0%{transform:scale(.6);opacity:0}55%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+  .banner{animation:riseIn .3s var(--ease-out)}
+  .bar .fill{transition:width .5s var(--ease-out)}
+  /* пульс-кольца на экране ожидания: видно, что связь живая */
+  .pulse{position:relative;width:64px;height:64px;margin:18px auto 6px}
+  .pulse i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);
+    animation:ring 2.2s var(--ease-out) infinite;opacity:0}
+  .pulse i:nth-child(2){animation-delay:.55s}
+  .pulse i:nth-child(3){animation-delay:1.1s}
+  .pulse b{position:absolute;inset:22px;border-radius:50%;background:var(--accent)}
+  @keyframes ring{0%{transform:scale(.45);opacity:.7}80%{opacity:0}100%{transform:scale(1.25);opacity:0}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<!-- Логотип виден все время, пока человек отвечает: страница прокручивается под ним. -->
+<a class="brand" href="https://kupdasha.ru/all" target="_blank" rel="noopener noreferrer"
+   aria-label="Вслух — проект Дарьи Купцовой">
+  <svg class="brand-mark" viewBox="0 0 1045 212" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Вслух" focusable="false"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M525.608 143.358L542.708 65.358C543.008 64.158 544.808 62.458 545.508 61.358C552.408 51.458 563.908 53.358 574.508 53.358C577.308 53.358 583.508 52.658 586.008 53.858C586.208 53.958 586.308 54.258 586.508 54.358L587.008 57.258L560.008 185.458C559.908 185.758 559.608 186.058 559.508 186.358C559.008 188.258 558.808 192.258 558.808 194.258C559.308 207.558 573.108 206.358 582.508 206.358C588.508 206.358 594.508 206.358 600.508 206.358C609.908 206.358 616.708 207.958 623.708 200.558C625.408 198.958 627.208 196.758 627.708 194.358L660.908 34.058L674.708 111.358C675.208 114.058 676.508 116.858 677.408 119.458C684.308 138.658 697.608 144.958 717.508 144.358C721.208 144.258 725.008 143.558 728.608 142.458C731.708 141.458 734.208 140.058 737.508 140.358C737.408 143.058 737.308 145.658 736.308 148.158C731.208 162.458 710.908 165.058 697.908 162.958C690.508 161.658 679.608 157.458 672.508 159.358C663.808 161.758 662.108 170.558 660.308 178.158C659.408 181.958 658.308 185.758 657.808 189.658C657.308 193.658 657.408 197.758 659.608 201.258C662.108 205.258 666.808 206.658 671.108 207.758C680.708 210.058 690.708 211.358 700.508 211.358C706.408 211.358 712.508 211.658 718.408 211.258C748.308 208.958 772.008 198.258 788.908 172.758C790.808 169.958 792.508 167.058 794.308 164.158C794.608 163.758 795.608 162.858 795.808 162.458L839.608 66.458C841.808 61.658 845.808 58.058 851.308 58.658C851.708 58.658 852.608 58.658 853.008 58.858C853.208 58.958 853.308 59.258 853.508 59.358C857.508 62.858 859.208 67.458 861.908 71.958C866.808 79.858 876.308 95.658 876.908 104.558C877.108 108.658 875.808 113.058 873.608 116.458L825.408 190.258C825.008 190.858 824.908 191.958 824.708 192.558C823.408 197.158 824.308 201.058 827.508 204.358C833.808 207.758 845.208 206.358 852.508 206.358C859.208 206.358 865.808 206.358 872.508 206.358C876.608 206.358 881.008 206.758 885.008 205.858C888.608 205.058 892.108 203.158 894.608 200.458C898.708 195.958 900.808 189.558 903.208 184.058C907.408 174.658 911.708 165.158 915.808 155.658C919.308 147.958 922.308 139.358 931.508 137.358C940.608 139.358 942.408 146.658 945.508 154.358C949.108 163.258 952.108 172.458 955.308 181.558C957.608 187.658 959.608 194.858 963.808 200.058C969.208 206.658 976.608 206.358 984.508 206.358C993.208 206.358 1001.81 206.358 1010.51 206.358C1016.01 206.358 1030.71 207.458 1035.01 204.858C1037.51 203.358 1038.91 200.758 1040.51 198.358L1038.11 189.558L998.608 119.358C993.908 110.958 991.208 102.358 996.908 93.658L1043.71 21.558C1044.01 21.158 1044.11 19.558 1044.11 18.958C1044.91 14.458 1043.91 11.158 1041.51 7.358C1033.91 3.958 1024.61 5.358 1016.51 5.358C1010.21 5.358 1003.81 5.358 997.508 5.358C983.508 5.358 976.208 5.95798 969.808 19.658C963.808 32.658 959.708 46.458 953.508 59.358C950.408 65.858 948.408 72.058 940.508 73.358C931.508 71.858 929.108 62.958 926.608 55.258C923.908 46.858 921.708 38.258 918.908 29.958C914.608 17.458 913.208 5.358 896.508 5.358H810.508C802.708 5.358 795.808 8.858 791.608 15.458C791.308 15.858 790.208 16.958 790.108 17.158L762.308 95.258C762.008 96.058 761.208 96.858 760.708 97.558C758.208 101.158 755.708 102.958 751.508 104.358C743.408 102.558 740.608 96.158 739.808 88.358L732.608 18.358C732.408 16.958 731.508 15.258 730.808 14.058C727.308 7.95801 721.308 5.358 714.508 5.358H504.508C504.308 5.358 502.908 6.358 502.608 6.458C497.208 8.958 492.908 12.558 490.008 17.858C489.708 18.558 488.708 19.758 488.508 20.358L467.608 116.358C467.108 118.758 465.708 121.358 464.908 123.758C462.108 131.858 460.108 139.658 454.908 146.758C452.108 150.358 447.108 153.558 442.508 151.358C440.308 150.358 443.408 151.758 441.508 150.358C437.508 144.058 441.708 135.758 435.708 130.158C431.308 126.058 425.108 126.358 419.508 126.358C410.508 126.358 401.508 126.358 392.508 126.358C386.008 126.358 379.108 126.358 373.808 130.658C368.808 134.758 366.308 140.558 363.108 145.958C360.608 150.058 357.008 153.958 353.108 156.958C345.908 162.358 336.308 164.358 327.508 164.358C317.508 164.358 308.608 162.858 301.308 155.558C299.008 153.358 297.008 151.058 295.708 148.158C290.908 137.658 292.008 124.558 293.608 113.458C294.608 105.758 296.608 98.258 299.108 90.958C305.908 71.358 315.708 53.858 337.108 47.958C343.708 46.158 351.308 45.458 358.108 46.758C366.108 48.358 373.608 51.958 377.108 59.758C380.608 67.958 379.208 78.258 390.008 80.858C395.208 82.158 401.208 81.358 406.508 81.358C412.508 81.358 418.508 81.358 424.508 81.358C434.508 81.358 445.008 82.558 450.108 71.958C453.008 66.058 452.308 59.658 451.408 53.458C448.808 34.458 438.208 21.158 421.808 12.058C404.608 2.55801 383.808 0.357996 364.508 0.357996C357.908 0.357996 351.208 0.0580021 344.608 0.458002C326.208 1.358 307.508 5.95798 290.808 13.658C265.408 25.458 242.908 47.758 231.908 73.758C228.108 83.058 225.308 92.258 223.108 101.958C221.908 107.558 222.108 113.358 217.508 117.358C215.108 117.958 213.208 118.158 211.008 116.858C207.108 114.558 203.608 111.458 199.608 109.258C194.308 106.258 188.208 105.358 185.508 99.358C185.908 98.358 186.108 97.558 186.808 96.658C189.508 93.558 200.708 89.858 205.008 86.858C215.008 79.958 220.808 69.758 223.308 58.158C224.408 52.758 225.008 47.358 223.908 41.958C222.508 34.958 220.408 28.558 216.108 22.758C203.708 6.35799 174.608 1.458 155.408 0.458002C150.508 0.158002 145.508 0.357996 140.508 0.357996C132.508 0.357996 124.508 1.358 116.608 2.458C78.7076 7.658 46.5076 24.658 25.1076 56.958C21.8076 61.958 18.4076 67.258 15.8076 72.658C-2.29241 111.958 -13.6924 177.558 34.8076 200.058C43.7076 204.058 53.1076 206.858 62.7076 208.158C68.6076 208.958 74.6076 209.958 80.6076 210.258C84.2076 210.458 87.8076 210.258 91.4076 210.458C95.5076 210.658 99.4076 211.358 103.508 211.358C106.908 211.358 110.208 210.558 113.608 210.458C117.808 210.158 122.208 210.558 126.408 210.258C129.508 210.158 132.508 209.558 135.508 209.358C140.008 209.158 144.508 208.458 148.908 207.758C167.308 204.958 185.908 200.358 201.108 188.958C204.408 186.458 207.508 183.158 210.208 180.058C213.908 175.658 215.808 170.358 221.508 168.358C228.308 169.858 229.108 174.758 232.908 179.958C236.808 185.058 240.808 189.058 245.908 192.958C262.608 205.358 284.108 210.158 304.608 211.258C309.208 211.558 313.908 211.358 318.508 211.358C323.508 211.358 328.508 211.558 333.408 211.258C345.508 210.658 357.808 208.558 369.508 205.358C372.708 204.458 375.908 203.058 379.108 201.958C386.808 199.358 394.108 195.158 401.108 190.958C406.408 187.658 408.808 184.458 415.508 185.358C416.608 187.058 417.708 188.758 418.108 190.758C419.108 195.158 418.008 199.658 421.808 203.058C428.408 208.858 443.108 209.358 451.508 209.358C463.908 209.358 477.208 206.958 488.108 200.958C506.408 190.658 516.408 170.658 522.608 151.458C523.508 148.858 525.008 146.058 525.608 143.358ZM130.508 45.358C141.008 45.358 151.208 49.458 151.508 61.358C151.508 64.258 151.208 67.258 150.108 69.958C144.508 82.458 130.708 84.358 118.508 84.358C113.108 84.358 106.908 83.458 101.808 85.658C93.7076 89.258 91.4076 96.758 90.1076 104.958C89.0076 111.658 92.0076 118.758 98.7076 121.158C102.508 122.558 106.508 122.358 110.508 122.358C120.208 122.358 133.708 121.058 142.008 126.858C152.608 134.158 150.808 149.658 141.608 157.458C133.308 164.558 121.008 166.358 110.508 166.358C89.4076 166.358 73.2076 158.558 72.7076 135.258C72.6076 133.258 73.1076 131.258 73.3076 129.158C73.9076 122.758 74.6076 116.258 76.1076 109.958C82.8076 82.058 95.7076 45.358 130.508 45.358Z"/></svg>
+  <em>автор Купцова Дарья</em>
+</a>
+<div class="wrap">
+  <div id="banners"></div>
+  <main id="main" aria-live="polite"></main>
+</div>
+
+<div class="status">
+  <span id="net">соединение…</span>
+  <span id="who"></span>
+</div>
+
+<script>
+(() => {
+  const code = (window.__VS && window.__VS.code) || location.pathname.split('/')[2];
+  const KEY = 'otklik_pid';
+  let pid = localStorage.getItem(KEY);
+  if (!pid) { pid = Math.random().toString(36).slice(2, 12); localStorage.setItem(KEY, pid); }
+
+  // Страница переживает обрыв связи и открывается из кеша.
+  //
+  // Помощник работает ТОЛЬКО на страницах гостя. Раньше он регистрировался на весь
+  // сайт и заодно перехватывал пульт ведущего и экран зала: стоило ему устареть или
+  // остаться без своего кеша — и переставали грузиться стили, шрифты и скрипты,
+  // а выступление начиналось с белого листа. Старую широкую регистрацию снимаем.
+  if (false) {
+    navigator.serviceWorker.getRegistrations()
+      .then((regs) => regs.filter((r) => r.scope === location.origin + '/').forEach((r) => r.unregister()))
+      .catch(() => {});
+    navigator.serviceWorker.register('/sw.js', { scope: '/j/' })
+      .then((r) => r.update())        // проверяем обновление при каждом входе
+      .catch(() => {});
+  }
+
+  const main = document.getElementById('main');
+  const banners = document.getElementById('banners');
+  const net = document.getElementById('net');
+  const who = document.getElementById('who');
+
+  const SLOGANS = {
+    main: 'Голос зала без имен',
+    alone: 'Отвечайте так, будто вы один в зале',
+    unheard: 'Ответьте так, как ответили бы, если бы вас никто не слышал',
+  };
+
+  let state = null;
+  let draft = {};          // локальный черновик ответа до отправки
+  let lastSlideId = null;
+
+  // ---- очередь отправки: ответ никогда не теряется при обрыве сети (H10)
+  const QKEY = 'otklik_queue';
+  let queue = JSON.parse(localStorage.getItem(QKEY) || '[]');
+  const saveQueue = () => localStorage.setItem(QKEY, JSON.stringify(queue));
+
+  async function post(path, body, queueable) {
+    try {
+      const r = await fetch(path, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, pid, ...body }),
+      });
+      if (!r.ok) throw new Error('http ' + r.status);
+      return await r.json();
+    } catch (e) {
+      if (queueable) { queue.push({ path, body }); saveQueue(); setNet('offline'); }
+      return null;
+    }
+  }
+
+  async function flushQueue() {
+    if (!queue.length) return;
+    const pending = queue.slice();
+    queue = []; saveQueue();
+    let rejected = 0;
+    for (const item of pending) {
+      const res = await post(item.path, item.body, false);
+      if (res === null) { queue.push(item); saveQueue(); return; }   // сети снова нет — вернем в очередь
+      if (res && res.ok === false) rejected++;                        // сервер отклонил (прием закрыт/встреча завершена)
+    }
+    setNet('online');
+    if (rejected) addBanner('warn', 'Часть ответов отправить не удалось — прием уже был закрыт.');
+  }
+  window.addEventListener('online', flushQueue);
+
+  function setNet(mode) {
+    if (mode === 'offline') { net.textContent = '⚠ нет сети — ответ сохранен, отправим сами'; net.style.color = '#b06a00'; }
+    else if (mode === 'connecting') { net.textContent = 'соединение…'; net.style.color = ''; }
+    else { net.textContent = queue.length ? 'отправляем сохраненные ответы…' : '● на связи'; net.style.color = queue.length ? '#b06a00' : '#12855b'; }
+  }
+
+  // ---- поток состояния (EventSource переподключается сам)
+  let es;
+  let seenBuild = null;
+  function connect() {
+    setNet('connecting');
+    es = new EventSource(`/api/stream?code=${encodeURIComponent(code)}&pid=${pid}&role=participant`);
+    es.addEventListener('state', (e) => {
+      setNet('online'); flushQueue();
+      const next = JSON.parse(e.data);
+      // телефон на старой версии страницы показывал бы не тот вопрос — обновляемся
+      if (seenBuild && next.build && next.build !== seenBuild) { location.reload(); return; }
+      seenBuild = next.build;
+      render(next);
+    });
+    es.onerror = () => setNet('offline');
+  }
+
+  // Апостроф и обратная кавычка экранируются наравне с остальным: сейчас
+  // атрибутов в одинарных кавычках нет, но стоит появиться одному —
+  // и он молча стал бы дырой.
+  const esc = (s) => String(s).replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
+
+  function render(s) {
+    state = s;
+    const slide = s.slide;
+    if (slide && slide.id !== lastSlideId) { draft = {}; lastSlideId = slide.id; }
+    who.textContent = SLOGANS.main.toLowerCase();
+
+    banners.innerHTML = '';
+    // сканировать нужно один раз за всё выступление — говорим об этом прямо
+    if (!localStorage.getItem('otklik_hint')) {
+      addBanner('info', 'Больше сканировать не нужно. Держите вкладку открытой — вопросы придут сами.');
+      setTimeout(() => localStorage.setItem('otklik_hint', '1'), 6000);
+    }
+    if (s.frozen && !s.ended) addBanner('info', 'Ведущий закрыл прием ответов на этот вопрос');
+
+    // Встреча остановлена ведущим: держать вкладку открытой больше незачем,
+    // но итоги забрать можно — сразу даем ссылку.
+    if (s.ended) {
+      main.innerHTML = `<h1>Встреча завершена</h1>
+        <p class="sub">Спасибо! Ответы приняты, ведущий остановил встречу.</p>
+        <div class="card">
+          <p class="sub" style="margin:0 0 12px">Итоги можно посмотреть и сохранить себе.</p>
+          <a class="btn" href="/summary/${esc(s.code)}" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Посмотреть итоги встречи</a>
+        </div>
+        <p class="slogan">${esc(SLOGANS.alone)}</p>`;
+      return;
+    }
+
+    // ведущий еще не начал: подтверждаем, что вход состоялся и сканировать больше не надо
+    if (s.lobby) {
+      main.innerHTML = `<h1>Вы в зале</h1>
+        <p class="sub">Ждем ведущего — вопрос появится здесь сам. Не закрывайте вкладку.</p>
+        <div class="pulse" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <p class="slogan">${esc(SLOGANS.alone)}</p>
+        <div class="card"><div class="done">✓ Подключено</div>
+          <p class="sub" style="margin:8px 0 0">Код встречи: <b>${esc(s.code)}</b> — пригодится, если вкладка закроется.</p></div>`;
+      return;
+    }
+    if (!slide) { main.innerHTML = '<p class="sub">Ждем начала…</p>'; return; }
+
+    const answered = s.myAnswer !== null && s.myAnswer !== undefined;
+    let html = `<h1>${esc(slide.title || '')}</h1>`;
+    if (slide.subtitle) html += `<p class="sub">${esc(slide.subtitle)}</p>`;
+
+    switch (slide.kind) {
+      case 'join':
+        html = `<h1>Вы в зале</h1>
+          <p class="sub">Подключение работает. Вопросы появятся здесь сами — не закрывайте вкладку.</p>
+          <div class="pulse" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+          <div class="card" style="text-align:center"><span class="done">✓ Подключено</span>
+            <p class="slogan">${esc(SLOGANS.alone)}</p></div>`;
+        html += qaBlock(s, true);
+        break;
+      case 'text': case 'pdf':
+        html += `<div class="card"><p class="sub" style="margin:0">Сейчас голосования нет. Смотрите на экран — вопрос появится здесь, когда ведущий его откроет.</p></div>`;
+        html += qaBlock(s, true); break;
+      case 'mc': case 'quiz': html += optionsUI(s, slide, answered); break;
+      case 'wordcloud': html += wordsUI(s, slide, answered); break;
+      case 'open': html += openUI(s, slide, answered); break;
+      case 'scale': html += scaleUI(s, slide, answered); break;
+      case 'ranking': html += rankUI(s, slide, answered); break;
+      case 'points100': html += pointsUI(s, slide, answered); break;
+      case 'number': html += numberUI(s, slide, answered); break;
+      case 'grid2x2': html += gridUI(s, slide, answered); break;
+      case 'qa': html += qaBlock(s, false); break;
+    }
+
+    if (answered && slide.kind !== 'qa') html += nameBlock();
+    // Сводку предлагаем в конце встречи — но не поверх активного вопроса.
+    // Показываем на финальном слайде без интерактива либо когда человек уже
+    // ответил: иначе «встреча заканчивается» висело над вопросом, на который
+    // еще отвечают.
+    const finale = ['text', 'join', 'pdf', 'qa'].includes(slide.kind);
+    if (s.current >= s.total - 1 && (finale || answered)) {
+      html += `<div class="card"><div class="sub" style="margin:0 0 10px">Встреча заканчивается.
+        Здесь собраны все вопросы и ответы зала — можно сохранить себе.</div>
+        <a class="btn" href="/summary/${esc(s.code)}" style="display:flex;align-items:center;justify-content:center;text-decoration:none">
+          Посмотреть итоги встречи</a></div>`;
+    }
+    main.innerHTML = html;
+    wire(s, slide);
+  }
+
+  function addBanner(type, text) {
+    const d = document.createElement('div');
+    d.className = 'banner ' + type; d.textContent = text; banners.appendChild(d);
+  }
+
+  // ---------- варианты ответа (обычный опрос и квиз)
+  function optionsUI(s, slide, answered) {
+    const my = s.myAnswer;
+    const sel = answered ? (typeof my === 'object' ? my.choice : my) : draft.choice;
+    let h = '<div class="card">';
+    slide.options.forEach((o, i) => {
+      h += `<button class="opt" data-choice="${i}" aria-pressed="${sel === i}">
+              <span class="dot" aria-hidden="true"></span><span class="lbl">${esc(o)}</span></button>`;
+    });
+    h += '</div>';
+
+    // «уверенность» вместо гонки на время — из Kahoot 2026, но без стресса таймера
+    if (slide.kind === 'quiz' && slide.confidence && sel !== undefined && sel !== null && !answered) {
+      const c = draft.confidence;
+      h += `<div class="card"><div class="sub" style="margin:0 0 10px">Насколько уверены в ответе?</div>
+        <div class="scale">
+          <button data-conf="1" aria-pressed="${c === 1}">Угадываю</button>
+          <button data-conf="2" aria-pressed="${c === 2}">Скорее уверен</button>
+          <button data-conf="3" aria-pressed="${c === 3}">Уверен точно</button>
+        </div></div>`;
+    }
+    if (!answered) {
+      const ready = sel !== undefined && sel !== null && (slide.kind !== 'quiz' || !slide.confidence || draft.confidence);
+      h += `<button class="btn" id="send" ${ready ? '' : 'disabled'}>Отправить ответ</button>`;
+    } else {
+      h += doneBlock(s, slide);
+    }
+    return h;
+  }
+
+  // ---------- облако слов
+  function wordsUI(s, slide, answered) {
+    if (answered) return doneBlock(s, slide);
+    const words = draft.words || [''];
+    let h = `<p class="slogan left">${esc(SLOGANS.unheard)}</p><div class="card">`;
+    words.forEach((w, i) => {
+      h += `<input type="text" data-word="${i}" value="${esc(w)}" maxlength="28"
+             placeholder="${i === 0 ? 'Ваше слово' : 'еще слово (не обязательно)'}"
+             aria-label="Слово ${i + 1}" style="margin-bottom:10px">`;
+    });
+    h += '</div>';
+    if (words.length < 3) h += `<button class="btn ghost" id="addword" style="margin-bottom:10px">+ добавить слово</button>`;
+    h += `<button class="btn" id="send" ${words.some((w) => w.trim()) ? '' : 'disabled'}>Отправить ответ</button>`;
+    return h;
+  }
+
+  // ---------- свободный текст
+  function openUI(s, slide, answered) {
+    if (answered) return doneBlock(s, slide);
+    return `<p class="slogan left">${esc(SLOGANS.unheard)}</p>
+            <div class="card"><textarea id="opentext" maxlength="400" placeholder="Ваш ответ"
+              aria-label="Ваш ответ">${esc(draft.text || '')}</textarea></div>
+            <button class="btn" id="send" ${(draft.text || '').trim() ? '' : 'disabled'}>Отправить ответ</button>`;
+  }
+
+  // ---------- шкалы
+  function scaleUI(s, slide, answered) {
+    const my = answered ? s.myAnswer : (draft.values || {});
+    let h = '<div class="card">';
+    slide.statements.forEach((st, i) => {
+      h += `<div class="stmt"><div>${esc(st)}</div><div class="scale" role="group" aria-label="${esc(st)}">`;
+      for (let v = slide.min; v <= slide.max; v++) {
+        h += `<button data-stmt="${i}" data-val="${v}" aria-pressed="${my[i] === v}" ${answered ? 'disabled' : ''}>${v}</button>`;
+      }
+      h += '</div></div>';
+    });
+    h += '</div>';
+    if (answered) return h + doneBlock(s, slide);
+    const all = slide.statements.every((_, i) => (draft.values || {})[i] !== undefined);
+    return h + `<button class="btn" id="send" ${all ? '' : 'disabled'}>Отправить ответ</button>`;
+  }
+
+  // ---------- ранжирование: кнопками, а не перетаскиванием (доступнее на телефоне)
+  function rankUI(s, slide, answered) {
+    const order = answered ? s.myAnswer : (draft.order || slide.options.map((_, i) => i));
+    let h = '<div class="card">';
+    order.forEach((oi, pos) => {
+      h += `<div class="rankrow">
+              <span class="num">${pos + 1}</span><span class="name">${esc(slide.options[oi])}</span>
+              ${answered ? '' : `<button data-up="${pos}" aria-label="Поднять «${esc(slide.options[oi])}»" ${pos === 0 ? 'disabled' : ''}>↑</button>
+              <button data-down="${pos}" aria-label="Опустить «${esc(slide.options[oi])}»" ${pos === order.length - 1 ? 'disabled' : ''}>↓</button>`}
+            </div>`;
+    });
+    h += '</div>';
+    return h + (answered ? doneBlock(s, slide) : `<button class="btn" id="send">Отправить ответ</button>`);
+  }
+
+  // ---------- 100 баллов
+  function pointsTotalText(total) {
+    if (total === 100) return `Все 100 баллов распределены ✓`;
+    return `Распределено <b>${total}</b> из 100 ` +
+      `<span class="sub">— осталось ${100 - total}, раздайте их между вариантами</span>`;
+  }
+
+  function pointsUI(s, slide, answered) {
+    const vals = answered ? s.myAnswer : (draft.points || slide.options.map(() => 0));
+    const total = vals.reduce((a, b) => a + b, 0);
+    let h = `<div class="card">`;
+    slide.options.forEach((o, i) => {
+      h += `<label style="display:block;margin-bottom:2px">${esc(o)}</label>
+            <div class="slider">
+              <input type="range" min="0" max="100" value="${vals[i]}" data-pt="${i}" ${answered ? 'disabled' : ''} aria-label="${esc(o)}">
+              <span class="val">${vals[i]}</span>
+            </div>`;
+    });
+    h += `</div><div class="card" style="text-align:center" id="ptstotal">${pointsTotalText(total)}</div>`;
+    return h + (answered ? doneBlock(s, slide) : `<button class="btn" id="send" ${total === 100 ? '' : 'disabled'}>Отправить ответ</button>`);
+  }
+
+  // ---------- число
+  function numberUI(s, slide, answered) {
+    const v = answered ? s.myAnswer : (draft.num !== undefined ? draft.num : Math.round((slide.min + slide.max) / 2));
+    let h = `<div class="card">
+      <div style="text-align:center;font-size:46px;font-weight:500;font-family:'Manrope','Golos Text',sans-serif;font-variant-numeric:tabular-nums;margin-bottom:8px"><span id="numval">${v}</span><span style="font-size:18px;color:var(--muted)"> ${esc(slide.unit || '')}</span></div>
+      <div class="slider"><input type="range" id="numrange" min="${slide.min}" max="${slide.max}" value="${v}" ${answered ? 'disabled' : ''} aria-label="${esc(slide.title)}"></div></div>`;
+    return h + (answered ? doneBlock(s, slide) : `<button class="btn" id="send">Отправить ответ</button>`);
+  }
+
+  // ---------- матрица 2×2
+  // Какой объект человек расставляет прямо сейчас. Всегда возвращает существующий
+  // номер: раньше после расстановки последней точки тут получалось -1, и поле
+  // переставало отзываться — точку было уже не сдвинуть.
+  function gridActive(slide, placed) {
+    const free = slide.items.findIndex((_, i) => !placed[i]);
+    const picked = draft.pickedItem;
+    // Выбранный вручную объект действует, пока он еще не на поле или пока
+    // расставлены все; иначе очередь идет дальше сама.
+    if (picked !== undefined && slide.items[picked] !== undefined && (!placed[picked] || free < 0)) return picked;
+    if (free >= 0) return free;
+    return slide.items[draft.lastItem] !== undefined ? draft.lastItem : 0;
+  }
+
+  function gridUI(s, slide, answered) {
+    const placed = (answered ? s.myAnswer : draft.grid) || {};
+    const active = gridActive(slide, placed);
+    let h = `<div class="card">
+      <div class="grid2" id="grid" role="application"
+        aria-label="Матрица: ${esc(slide.xLabel)} по горизонтали, ${esc(slide.yLabel)} по вертикали"
+        ${answered ? 'data-lock="1"' : ''}>
+        <span class="ax ax-y">↑ ${esc(slide.yLabel)}</span>
+        <span class="ax ax-x">${esc(slide.xLabel)} →</span>`;
+    Object.entries(placed).forEach(([i, p]) => {
+      h += `<span class="pt${+i === active && !answered ? ' on' : ''}" data-pt="${i}"
+        style="left:${p.x * 100}%;top:${(1 - p.y) * 100}%" title="${esc(slide.items[i])}"></span>`;
+    });
+    h += `</div>`;
+    if (!answered) h += `<p class="sub" style="margin:10px 0 0">${placed[active]
+      ? `Перетащите точку или нажмите на поле, чтобы переставить «${esc(slide.items[active])}»`
+      : `Нажмите на поле, чтобы поставить «${esc(slide.items[active])}»`}</p>`;
+    h += `<div class="chips">`;
+    slide.items.forEach((it, i) => {
+      h += `<button class="chip ${placed[i] ? 'placed' : ''}" data-item="${i}" aria-pressed="${active === i}" ${answered ? 'disabled' : ''}>${esc(it)}${placed[i] ? ' ✓' : ''}</button>`;
+    });
+    h += `</div></div>`;
+    if (answered) return h + doneBlock(s, slide);
+    // Кнопка оживает с первой же точки, а не после последней: иначе она выглядит
+    // сломанной. Чего не хватает — говорим прямо под ней.
+    const left = slide.items.filter((_, i) => !placed[i]);
+    return h + `<button class="btn" id="send" ${left.length === slide.items.length ? 'disabled' : ''}>Отправить ответ</button>`
+      + (left.length && left.length < slide.items.length
+        ? `<p class="sub" style="margin:8px 0 0;text-align:center">Еще не на поле: ${esc(left.join(', '))}</p>` : '');
+  }
+
+  // ---------- подтверждение + результаты на телефоне
+  function doneBlock(s, slide) {
+    let h = `<div class="card"><div class="done">✓ Ответ принят</div>`;
+    if (slide.kind === 'quiz' && slide.correct !== undefined) {
+      const my = typeof s.myAnswer === 'object' ? s.myAnswer.choice : s.myAnswer;
+      h += `<p class="sub" style="margin:10px 0 0">${my === slide.correct
+        ? 'Верно — ' + esc(slide.options[slide.correct])
+        : 'Правильный ответ: ' + esc(slide.options[slide.correct])}</p>`;
+    }
+    h += `</div>`;
+    // дублируем результаты на телефон — для тех, кто сидит далеко или плохо видит экран
+    if (s.resultsVisible && s.aggregate && ['mc', 'quiz'].includes(slide.kind)) {
+      const counts = slide.options.map(() => 0); let n = 0;
+      Object.values(s.aggregate).forEach((a) => {
+        const c = typeof a === 'object' ? a.choice : a;
+        const ci = Number.isInteger(+c) && +c >= 0 && +c < counts.length ? +c : -1;
+        if (ci >= 0) { counts[ci]++; n++; }
+      });
+      h += `<div class="card"><div class="sub" style="margin:0 0 12px">Что ответил зал</div>`;
+      // Наибольший остаток: сумма процентов всегда ровно 100, как на экране зала.
+      const pctTable = (() => {
+        const raw = counts.map((c) => (n ? (c / n) * 100 : 0));
+        const out = raw.map((v) => Math.floor(v));
+        let rest = 100 - out.reduce((a, b) => a + b, 0);
+        raw.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0])
+          .forEach(([, i]) => { if (rest > 0) { out[i]++; rest--; } });
+        return out;
+      })();
+      slide.options.forEach((o, i) => {
+        const pct = pctTable[i];
+        h += `<div class="bar"><div class="row"><span>${esc(o)}</span><span>${pct}%</span></div>
+              <div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`;
+      });
+      h += `</div>`;
+    }
+    return h;
+  }
+
+  // ---------- имя: только опционально и только ПОСЛЕ первого ответа (H2)
+  // Имя не спрашиваем: ответы всегда без имен, авторство не видит и ведущий.
+  // Раньше здесь было поле «подписаться», но имя нигде не показывалось —
+  // обещание, которого продукт не выполнял.
+  function nameBlock() {
+    return `<div class="card"><div class="sub" style="margin:0">
+      Ответы без имен.</div></div>`;
+  }
+
+  // ---------- вопросы к спикеру
+  function qaBlock(s, compact) {
+    let h = '';
+    if (!compact) {
+      h += `<div class="card">
+        <textarea id="qtext" maxlength="400" placeholder="Спросить ведущего" aria-label="Ваш вопрос"></textarea>
+        <button class="btn" id="qsend" style="margin-top:10px">Отправить вопрос</button>
+        <p class="sub" style="margin:10px 0 0">Вопросы без имен.</p>
+      </div>`;
+    } else {
+      h += `<details style="margin-bottom:12px"><summary style="min-height:48px;display:flex;align-items:center;cursor:pointer">Спросить ведущего</summary>
+        <div class="card" style="margin-top:10px">
+          <textarea id="qtext" maxlength="400" placeholder="Ваш вопрос" aria-label="Ваш вопрос"></textarea>
+          <button class="btn" id="qsend" style="margin-top:10px">Отправить вопрос</button>
+        </div></details>`;
+    }
+    if (s.qa.length) {
+      h += '<div class="card">';
+      s.qa.forEach((q) => {
+        const pending = q.status === 'pending';
+        h += `<div class="qa-item"><div class="qa-top">
+          <button class="vote" data-vote="${q.id}" aria-pressed="${q.voted}" aria-label="Поддержать вопрос">
+            <span aria-hidden="true">▲</span><span>${q.votes}</span></button>
+          <div style="flex:1">
+            <div>${esc(q.text)}</div>
+            ${q.mine ? `<span class="pill" style="margin-top:6px">${pending ? 'ваш вопрос на проверке у ведущего' : 'ваш вопрос на экране в зале'}</span>` : ''}
+            ${q.reply ? `<div class="reply"><b>Ответ спикера</b>${esc(q.reply)}</div>` : ''}
+          </div></div></div>`;
+      });
+      h += '</div>';
+    }
+    return h;
+  }
+
+  // ---------- обработчики
+  function wire(s, slide) {
+    const $ = (sel) => main.querySelector(sel);
+    const all = (sel) => Array.from(main.querySelectorAll(sel));
+    const rerender = () => render(state);
+
+    all('[data-choice]').forEach((b) => b.onclick = () => {
+      if (s.myAnswer !== null && s.myAnswer !== undefined) return;
+      draft.choice = +b.dataset.choice; rerender();
+    });
+    all('[data-conf]').forEach((b) => b.onclick = () => { draft.confidence = +b.dataset.conf; rerender(); });
+
+    all('[data-word]').forEach((inp) => inp.oninput = () => {
+      draft.words = all('[data-word]').map((x) => x.value);
+      const send = $('#send'); if (send) send.disabled = !draft.words.some((w) => w.trim());
+    });
+    if ($('#addword')) $('#addword').onclick = () => {
+      draft.words = all('[data-word]').map((x) => x.value); draft.words.push(''); rerender();
+    };
+
+    if ($('#opentext')) $('#opentext').oninput = (e) => {
+      draft.text = e.target.value;
+      $('#send').disabled = !draft.text.trim();
+    };
+
+    all('[data-stmt]').forEach((b) => b.onclick = () => {
+      draft.values = draft.values || {};
+      draft.values[+b.dataset.stmt] = +b.dataset.val; rerender();
+    });
+
+    all('[data-up]').forEach((b) => b.onclick = () => {
+      const i = +b.dataset.up; const o = draft.order || slide.options.map((_, k) => k);
+      [o[i - 1], o[i]] = [o[i], o[i - 1]]; draft.order = o; rerender();
+    });
+    all('[data-down]').forEach((b) => b.onclick = () => {
+      const i = +b.dataset.down; const o = draft.order || slide.options.map((_, k) => k);
+      [o[i + 1], o[i]] = [o[i], o[i + 1]]; draft.order = o; rerender();
+    });
+
+    // Ползунки обновляют только свои цифры. Полная перерисовка пересоздавала бы
+    // сам ползунок прямо под пальцем — перетаскивание срывалось на первом же движении.
+    all('[data-pt]').forEach((r) => r.oninput = () => {
+      const rows = all('[data-pt]');
+      // Сумму нельзя увести выше 100: иначе получалось «осталось -10» и кнопку
+      // было не нажать. Ползунок, который тянут, упирается в остаток от других —
+      // и достаточно дотянуть любой до упора, чтобы дойти ровно до 100.
+      const others = rows.reduce((a, x) => a + (x === r ? 0 : +x.value), 0);
+      if (+r.value > 100 - others) r.value = Math.max(0, 100 - others);
+      draft.points = rows.map((x) => +x.value);
+      rows.forEach((x) => { const v = x.parentElement.querySelector('.val'); if (v) v.textContent = x.value; });
+      const total = draft.points.reduce((a, b) => a + b, 0);
+      const box = $('#ptstotal'); if (box) box.innerHTML = pointsTotalText(total);
+      const send = $('#send'); if (send) send.disabled = total !== 100;
+    });
+
+    if ($('#numrange')) $('#numrange').oninput = (e) => {
+      draft.num = +e.target.value;
+      const v = $('#numval'); if (v) v.textContent = e.target.value;
+    };
+
+    all('[data-item]').forEach((c) => c.onclick = () => { draft.pickedItem = +c.dataset.item; rerender(); });
+    if ($('#grid') && !$('#grid').dataset.lock) {
+      const g = $('#grid');
+      // Номер объекта берется один раз, когда палец коснулся поля, и держится
+      // до конца жеста. Если пересчитывать его на каждом движении, одно касание
+      // успевает разложить по этой же точке все объекты подряд.
+      let idx = -1;
+
+      // Во время перетаскивания двигаем саму точку, без перерисовки всего экрана:
+      // перерисовка убила бы узел, за который держится палец, и жест обрывался бы.
+      const move = (ev) => {
+        if (idx < 0) return;
+        const r = g.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+        const y = 1 - Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
+        draft.grid[idx] = { x, y };
+        let dot = g.querySelector(`[data-pt="${idx}"]`);
+        if (!dot) {
+          dot = document.createElement('span');
+          dot.className = 'pt on';
+          dot.dataset.pt = idx;
+          dot.title = slide.items[idx];
+          g.appendChild(dot);
+        }
+        dot.style.left = (x * 100) + '%';
+        dot.style.top = ((1 - y) * 100) + '%';
+      };
+
+      g.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        draft.grid = draft.grid || {};
+        const dot = e.target.closest('[data-pt]');
+        // Взяли существующую точку — двигаем именно ее, а не следующую по очереди.
+        if (dot) draft.pickedItem = +dot.dataset.pt;
+        idx = gridActive(slide, draft.grid);
+        draft.lastItem = idx;
+        try { g.setPointerCapture(e.pointerId); } catch (_) {}
+        move(e);
+      });
+      // Мышь без зажатой кнопки не двигает точку: если pointerup потерялся,
+      // курсор иначе таскал бы ее по всему полю.
+      g.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'mouse' && !e.buttons) { idx = -1; return; }
+        move(e);
+      });
+      // Завершение жеста только обновляет вид. Какой объект ставить дальше,
+      // считается из самого поля, поэтому потерянный pointerup больше ничего
+      // не ломает: раньше после него следующее касание ставило новый объект
+      // вместо того, чтобы переставить уже поставленный.
+      const drop = () => {
+        if (idx < 0) return;
+        idx = -1;
+        rerender();
+      };
+      g.addEventListener('pointerup', drop);
+      g.addEventListener('pointercancel', drop);
+      g.addEventListener('lostpointercapture', drop);
+    }
+
+    if ($('#send')) $('#send').onclick = async () => {
+      let value;
+      switch (slide.kind) {
+        case 'mc': value = draft.choice; break;
+        case 'quiz': value = slide.confidence ? { choice: draft.choice, confidence: draft.confidence } : draft.choice; break;
+        case 'wordcloud': value = (draft.words || []).map((w) => w.trim()).filter(Boolean).slice(0, 3); break;
+        case 'open': value = (draft.text || '').trim(); break;
+        case 'scale': value = draft.values; break;
+        case 'ranking': value = draft.order || slide.options.map((_, i) => i); break;
+        case 'points100': value = draft.points; break;
+        case 'number': value = draft.num !== undefined ? draft.num : Math.round((slide.min + slide.max) / 2); break;
+        case 'grid2x2': value = draft.grid; break;
+      }
+      $('#send').disabled = true;
+      const res = await post('/api/answer', { slideId: slide.id, value }, true);
+      if (!res) {
+        // сеть упала — показываем честно и всё равно фиксируем ответ локально
+        state.myAnswer = value; render(state);
+        addBanner('warn', 'Сети нет. Ответ сохранен на телефоне и уйдет сам, когда связь вернется.');
+      }
+    };
+
+    if ($('#qsend')) $('#qsend').onclick = async () => {
+      const t = $('#qtext').value.trim();
+      if (!t) return;
+      $('#qsend').disabled = true;
+      const r = await post('/api/qa', { text: t }, true);
+      $('#qtext').value = '';
+      if (r && r.queued) addBanner('info', 'Вопрос ушел ведущему на проверку — он решит, выводить ли его на экран.');
+    };
+
+    all('[data-vote]').forEach((b) => b.onclick = () => post('/api/qa/vote', { id: b.dataset.vote }, true));
+  }
+
+  // Если сессия недоступна (сервер перезапустили, код устарел), не показываем мертвую
+  // страницу и не гоним человека сканировать заново — предлагаем ввести код встречи.
+  function showCodeEntry(reason) {
+    if (es) es.close();
+    banners.innerHTML = '';
+    who.textContent = '';
+    net.textContent = '';
+    main.innerHTML = `<h1>Введите код встречи</h1>
+      <p class="sub">${esc(reason)}. Действующий код показан на экране в зале — заново сканировать QR не нужно.</p>
+      <div class="card">
+        <input type="text" id="recode" inputmode="numeric" maxlength="6" placeholder="000000"
+          aria-label="Код сессии" style="text-align:center;font-size:32px;letter-spacing:.14em;font-weight:400;font-family:'Manrope','Golos Text',sans-serif;font-variant-numeric:tabular-nums">
+      </div>
+      <button class="btn" id="rego" disabled>Войти</button>
+      <div class="sub" id="reerr" role="status" style="margin-top:10px"></div>`;
+    const inp = main.querySelector('#recode');
+    const btn = main.querySelector('#rego');
+    inp.oninput = () => {
+      inp.value = inp.value.replace(/\D/g, '');
+      btn.disabled = inp.value.length !== 6;
+    };
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/session?code=' + inp.value).then((x) => x.json());
+        if (r.exists) location.href = '/j/' + inp.value;
+        else { main.querySelector('#reerr').textContent = 'Встречи с таким кодом нет'; btn.disabled = false; }
+      } catch (e) { main.querySelector('#reerr').textContent = 'Нет связи с сервером'; btn.disabled = false; }
+    };
+    inp.focus();
+  }
+
+  (async () => {
+    try {
+      const r = await fetch('/api/session?code=' + code).then((x) => x.json());
+      if (!r.exists) return showCodeEntry('Встреча закончилась или код уже другой');
+    } catch (e) { /* сети нет — работаем из кеша, EventSource переподключится сам */ }
+    connect();
+    flushQueue();
+  })();
+})();
+</script>
+</body>
+</html>
