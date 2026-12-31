@@ -197,8 +197,10 @@ const SLIM = {
   'ret-eyes-a': [900, 1244], 'ret-eyes-b': [900, 1244], 'fam-box-b': [520, 860], 'phone-b': [560, 896],
 };
 function slim(body){
-  // ленивые картинки рядом с экраном браузер уже начал качать в полном размере — их не трогаем, чтобы не качать дважды
-  const near = innerHeight + 2600;
+  // ленивые картинки рядом с экраном браузер уже начал качать в полном размере — их не трогаем, чтобы не качать дважды.
+  // «Рядом» — как у Chrome: 1250 px ниже экрана на быстрой связи, 2500 px на медленной; плюс запас
+  const net = navigator.connection && navigator.connection.effectiveType;
+  const near = innerHeight + (net && net !== '4g' ? 2500 : 1250) + 250;
   body.querySelectorAll('img').forEach(img => {
     const m = /\/img\/yandex\/([\w-]+)\.webp$/.exec(img.src), w = m && SLIM[m[1]];
     if (!w || img.complete || img.srcset) return;
