@@ -1,242 +1,300 @@
 /* ================================================================
-   КЕЙС «ЗНАКИ ОТЛИЧИЯ АК БАРС БАНКА» (akbars.js, поле akbars у проекта)
-   Две подложки, как в ювелирном: светлая студийная (идеи, правки,
-   металлы, чертежи) и темная витрина (финальные рендеры).
-   Внутри подложек цвета свои и не зависят от версии сайта.
+   КЕЙС «ЗНАКИ ОТЛИЧИЯ АК БАРС БАНКА» (akbars.js)
+   Страница — штатная: белая в серьезной версии и темная в дружеской, цвета
+   текста и фона берутся из переменных сайта (--ink, --bg), шрифты и иерархия —
+   как во всех кейсах. Металл живет в темных блоках-витринах .lx-room (темное
+   блочно можно): на темном рендеры выглядят так же, как в Дашиных исходных
+   кадрах. Витрины идут почти во всю ширину окна, тексты — в сетке сайта.
    ================================================================ */
-.ab{overflow-x:clip;--ab-gap:clamp(64px,8vw,128px);--ab-ink:#1D222A;--ab-paper:#EFEFEC;--ab-night:#151515}
-.ab-ch{margin-bottom:var(--ab-gap)}
-.ab-head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);row-gap:20px;margin-bottom:clamp(32px,4vw,56px)}
-.ab-label{grid-column:1 / span 3;grid-row:1}
-.ab-title{grid-column:5 / -1;font-weight:500;font-size:clamp(32px,4.2vw,60px);line-height:1.04;letter-spacing:-.01em;max-width:18ch;text-wrap:balance}
-.ab-text{grid-column:5 / -1;font-family:var(--font-read);font-size:clamp(20px,1.8vw,26px);line-height:1.4;max-width:40ch}
-@media (max-width:760px){.ab-label,.ab-title,.ab-text{grid-column:1 / -1}.ab-label{grid-row:auto}}
-.ab-cap{font-size:16px;opacity:.6;margin-top:16px;max-width:60ch;text-wrap:balance}
-.ab-about{font-size:clamp(16px,1.3vw,19px);line-height:1.45;max-width:46ch;margin:0;text-wrap:pretty}
+.lx-off{display:none!important}
+.lx{--lx-gap:clamp(96px,11vw,176px);--lx-ease:cubic-bezier(.16,.72,.12,1);--lx-line:color-mix(in srgb,currentColor 16%,transparent);--lx-side:clamp(12px,1.7vw,24px);overflow-x:clip}
+.lx-sec{margin-bottom:var(--lx-gap)}
+.lx button{font:inherit;color:inherit;background:none;border:0}
 
-.ab-viz{opacity:0;transform:translateY(28px);transition:opacity .8s var(--ease) .15s,transform 1s var(--ease) .15s}
-.ab-ch.in .ab-viz{opacity:1;transform:none}
+/* появление: медленно, по очереди */
+.lx [data-r]{opacity:0;transform:translateY(24px);transition:opacity 1.2s var(--lx-ease) calc(var(--i,0) * 110ms),transform 1.4s var(--lx-ease) calc(var(--i,0) * 110ms)}
+.lx-sec.in [data-r]{opacity:1;transform:none}
 
-/* подложки: светлая студия и темная витрина */
-.ab-paper{position:relative;border-radius:var(--r-img);color:var(--ab-ink);--ink:var(--ab-ink);--bg:#FFFFFF;
-  background:radial-gradient(120% 90% at 50% 18%,#FBFBFA 0,var(--ab-paper) 62%,#E2E2DE 100%)}
-.ab-night{position:relative;border-radius:var(--r-img);color:#F2F2EF;--ink:#F2F2EF;--bg:var(--ab-night);overflow:hidden;
-  background:radial-gradient(90% 80% at 50% 38%,#3A3A3A 0,#1E1E1E 55%,var(--ab-night) 100%)}
+/* ---------- текст: как в остальных кейсах ---------- */
+.lx-head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);row-gap:20px;margin-bottom:clamp(40px,5vw,72px)}
+.lx-label{grid-column:1 / span 3;grid-row:1}
+.lx-title{grid-column:5 / -1;font-weight:500;font-size:clamp(32px,4.2vw,60px);line-height:1.04;letter-spacing:-.01em;max-width:18ch;margin:0;text-wrap:balance}
+.lx-text{grid-column:5 / -1;font-family:var(--font-read);font-size:clamp(20px,1.8vw,26px);line-height:1.4;max-width:40ch;margin:0}
+@media (max-width:760px){.lx-label,.lx-title,.lx-text{grid-column:1 / -1}.lx-label{grid-row:auto}}
+.lx-cap{font-size:16px;line-height:1.35;opacity:.6;margin:0;text-wrap:balance}
+.lx-about{font-size:clamp(16px,1.3vw,19px);line-height:1.45;max-width:46ch;margin:0;text-wrap:pretty}
 
-/* ---------- вкладки: не кнопки, а строка надписей сверху; текущая темная, под ней — полоска таймера ---------- */
-.ab-tabs{display:flex;flex-wrap:wrap;column-gap:clamp(20px,2.6vw,40px);row-gap:4px;border-bottom:1.5px solid color-mix(in srgb,currentColor 14%,transparent);margin-bottom:clamp(28px,4vw,56px)}
-.ab-tab{position:relative;padding:0 0 14px;margin-bottom:-1.5px;font-size:clamp(20px,1.7vw,26px);font-weight:500;line-height:1.15;white-space:nowrap;color:inherit;
-  background:none;opacity:.38;cursor:pointer;transition:opacity .35s}
-.ab-tab:hover{opacity:.75}
-.ab-tab[aria-selected="true"]{opacity:1}
-/* линия под текущей: сплошная, пока листают руками; бежит, пока листается само */
-.ab-tick{position:absolute;left:0;right:0;bottom:0;height:2px;overflow:hidden;opacity:0;transition:opacity .3s}
-.ab-tick::after{content:"";position:absolute;inset:0;background:currentColor;transform-origin:0 50%}
-.ab-tab[aria-selected="true"] .ab-tick{opacity:1}
-.ab-tab.run .ab-tick::after{animation:abTick var(--ms) linear both}
-@keyframes abTick{from{transform:scaleX(0)}to{transform:none}}
-@media (max-width:760px){
-  .ab-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--pad) * -1);padding-inline:var(--pad)}
-  .ab-tabs::-webkit-scrollbar{display:none}
-  .ab-tab{flex:none}
+/* ---------- металл: блик и свет ложатся только на сам предмет ---------- */
+.lx-metal{position:relative;display:block;width:100%;height:var(--h,auto);cursor:zoom-in;
+  transform:perspective(1200px) rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));transition:transform .9s var(--lx-ease)}
+.lx-metal img{display:block;width:100%;height:100%;object-fit:contain}
+.lx-glint,.lx-lamp{position:absolute;inset:0;pointer-events:none;
+  -webkit-mask:var(--src) center / contain no-repeat;mask:var(--src) center / contain no-repeat}
+.lx-glint{opacity:0;mix-blend-mode:overlay;background:linear-gradient(104deg,transparent 40%,rgba(255,255,255,.85) 50%,transparent 60%) no-repeat;background-size:280% 100%;background-position:140% 0}
+.lx-metal.go .lx-glint{animation:lxGlint 2.6s cubic-bezier(.4,0,.2,1) both}
+@keyframes lxGlint{0%{opacity:1;background-position:140% 0}100%{opacity:1;background-position:-40% 0}}
+.lx-lamp{opacity:0;mix-blend-mode:soft-light;transition:opacity .8s;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.9) 0,rgba(255,255,255,.3) 20%,transparent 46%)}
+.lx-room.lit .lx-lamp{opacity:1}
+/* отражение под предметом: перевернутая копия, тает книзу */
+.lx-refl{position:absolute;left:0;top:100%;height:100%!important;transform:scaleY(-1);opacity:.3;filter:blur(1px);pointer-events:none;
+  -webkit-mask-image:linear-gradient(to top,#000 0,transparent 36%);mask-image:linear-gradient(to top,#000 0,transparent 36%)}
+/* оборот: вторая сторона медленно проявляется поверх первой */
+.lx-back{position:absolute;inset:0;opacity:0;transition:opacity 1.1s var(--lx-ease)}
+.lx-face{transition:opacity 1.1s var(--lx-ease)}
+.flip .lx-back{opacity:1}
+.flip .lx-face{opacity:0}
+
+/* ---------- темная витрина: отдельный блок на странице, свой свет — как в исходных рендерах ---------- */
+.lx-band{padding-inline:var(--lx-side)}
+.lx-room{position:relative;border-radius:var(--r-img,6px);overflow:hidden;color:#fff;isolation:isolate;
+  background:radial-gradient(95% 125% at 50% 36%,#454547 0,#272728 40%,#0f0f10 100%)}
+:root[data-theme="dark"] .lx-room,:root[data-theme="dark"] .lx-final{box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+/* свет курсора на стене витрины */
+.lx-room::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .8s;pointer-events:none;
+  background:radial-gradient(560px circle at var(--lx,50%) var(--ly,40%),rgba(255,255,255,.11),transparent 70%)}
+.lx-room.lit::before{opacity:1}
+
+/* ---------- вход: сквозь логотип ---------- */
+.lx-gate{position:relative;height:calc((var(--lx-vh,100vh) - var(--lx-bar,76px)) * 1.72)}
+.lx-gate-pin{position:sticky;top:var(--lx-bar,76px);height:calc(var(--lx-vh,100vh) - var(--lx-bar,76px))}
+.lx-gate-wrap{position:relative;height:calc(100% - clamp(16px,2.6vh,28px));margin-inline:var(--lx-side)}
+.lx-gate-room{height:100%}
+/* пока прорезь узкая, витрина чуть притушена: светлое серебро не сливается со страницей и логотип читается целиком */
+.lx-gate-room::after{content:"";position:absolute;inset:0;pointer-events:none;background:#101011;opacity:calc(var(--dim,1) * .2)}
+/* в темной версии страница сама почти черная: витрина светлее и без притушения, иначе логотип сливается с фоном */
+:root[data-theme="dark"] .lx-gate-room{background:radial-gradient(95% 125% at 50% 36%,#5c5c5f 0,#3d3d40 45%,#262628 100%)}
+:root[data-theme="dark"] .lx-gate-room::after{opacity:0}
+.lx-gate-cover{position:absolute;left:-2px;top:-2px;width:calc(100% + 4px);height:calc(100% + 4px);display:block;pointer-events:none}
+.lx-gate-veil{fill:var(--bg)}
+.lx-gate.open .lx-gate-cover{display:none}
+.lx-gate-set{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n,4),var(--mw,240px));column-gap:var(--gap,40px);row-gap:calc(var(--mw,240px) * .2);
+  justify-content:center;align-content:center;padding-top:1%;will-change:transform}
+.lx-gm{margin:0;display:flex;flex-direction:column;align-items:center;transition:opacity .7s var(--lx-ease),transform .9s var(--lx-ease)}
+.lx-gm figcaption{margin-top:calc(var(--mw,240px) * .32);font-size:clamp(16px,1.3vw,19px);line-height:1.3;text-align:center;opacity:calc(var(--open,0) * .85);position:relative;z-index:1}
+.lx-gate:not(.open) .lx-gm{pointer-events:none}
+.lx-gate.open .lx-gate-set:hover .lx-gm:not(:hover){opacity:.4}
+.lx-gate.open .lx-gm:hover{transform:translateY(-8px)}
+/* блик проходит по медалям по очереди — металл за прорезью живой */
+.lx-gm .lx-glint{animation:lxSheen 7.5s cubic-bezier(.4,0,.2,1) calc(var(--i,0) * .5s) infinite}
+@keyframes lxSheen{0%{opacity:1;background-position:140% 0}34%{opacity:1;background-position:-40% 0}35%,100%{opacity:0;background-position:-40% 0}}
+
+/* ---------- концепции: все идеи сразу, на фоне страницы; каждую можно повернуть ---------- */
+/* сетка страницы: название и мысль направления — в левых четырех колонках, предметы — с пятой (там же начинаются заголовки глав),
+   по две колонки на предмет; ряды плотные, чтобы на экране были видны почти все идеи разом */
+.lx-field{display:grid;row-gap:clamp(40px,4.4vw,68px);--ih:clamp(120px,13.6vw,200px)}
+.lx-dir{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);row-gap:28px;align-items:start}
+.lx-dir-say{grid-column:1 / span 4;display:flex;flex-direction:column;gap:12px;padding-right:clamp(0px,2.4vw,40px)}
+.lx-dir-say h3{font-weight:500;font-size:clamp(24px,2.6vw,38px);line-height:1.06;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.lx-dir-say p{font-size:clamp(16px,1.2vw,18px);line-height:1.45;margin:0;opacity:.8;text-wrap:pretty}
+.lx-idea{grid-column:span 2;margin:0;min-width:0;display:flex;flex-direction:column;align-items:center;cursor:zoom-in;touch-action:pan-y;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:12px}
+.lx-idea:focus-visible{outline:2px solid currentColor;outline-offset:8px}
+/* под курсором предмет чуть приближается и идет за ним */
+.lx-idea-stage{height:var(--ih);width:100%;display:grid;place-items:center;transform-origin:50% 100%;transition:transform .6s var(--lx-ease)}
+@media (hover:hover){.lx-idea:hover{position:relative;z-index:2}.lx-idea:hover .lx-idea-stage{transform:scale(1.26)}}
+@media (prefers-reduced-motion:reduce){.lx-idea-stage{transition:none}}
+/* поворотный предмет: четкий кадр покоя (лицо или оборот), поверх него — холст с кадрами вращения */
+.lx-spin{position:relative;display:block;aspect-ratio:var(--k);width:min(100%,calc(var(--ih) * var(--k)))}
+.lx-spin img,.lx-spin canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.lx-spin .b,.lx-spin canvas,.lx-spin.back .a,.lx-spin.live img{opacity:0}
+.lx-spin.back .b,.lx-spin.live canvas{opacity:1}
+.lx-idea figcaption{width:100%;margin-top:clamp(12px,1.4vw,18px);display:flex;flex-direction:column;align-items:center;gap:10px;
+  text-align:center;font-size:16px;line-height:1.3;text-wrap:balance}
+/* до 1100 px (планшет, в том числе лежа) название и мысль направления — над предметами: в четырех колонках слева текст и подписи шли в три строки */
+@media (max-width:1100px){
+  .lx-field{--ih:clamp(130px,22vw,220px)}
+  .lx-dir-say{grid-column:1 / -1;padding-right:0;max-width:52ch}
+  .lx-idea{grid-column:span 3}
 }
-
-/* ---------- сцены: все лежат друг на друге, видна одна ---------- */
-.ab-stage,.ab-board{display:grid;grid-template-columns:minmax(0,1fr)}
-.ab-scene{grid-area:1 / 1;display:flex;flex-direction:column;gap:clamp(20px,2.4vw,32px);visibility:hidden;opacity:0;transition:opacity .45s,visibility 0s .45s}
-.ab-scene.on{visibility:visible;opacity:1;transition:opacity .6s var(--ease)}
-
-/* ---------- полка: предметы стоят в ряд и покачиваются, под каждым — тень ---------- */
-.ab-shelf{--h:clamp(170px,22vw,320px);display:flex;justify-content:center;align-items:flex-end;gap:clamp(12px,2.4vw,40px);padding-top:12px}
-.ab-solo{--h:clamp(260px,30vw,420px)}
-.ab-many{--h:clamp(130px,15vw,230px);gap:clamp(8px,1.4vw,24px)}
-.ab-piece{flex:0 1 calc(100% / var(--n));max-width:340px;margin:0;display:flex;flex-direction:column;align-items:center;gap:14px;
-  opacity:0;transform:translateY(24px);transition:opacity .6s var(--ease) calc(var(--d) * 90ms),transform .8s var(--ease) calc(var(--d) * 90ms)}
-.ab-scene.on .ab-piece,.ab-metals .ab-piece{opacity:1;transform:none}
-.ab-coin{position:relative;display:block;width:100%;height:var(--h);padding:0;cursor:zoom-in;perspective:900px;
-  animation:abFloat 5.4s ease-in-out calc(var(--d) * -1.3s) infinite alternate}
-.ab-coin img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .9s var(--ease),filter .4s}
-.ab-coin:hover img{filter:brightness(1.06)}
-/* тень на полке: дышит вместе с предметом */
-.ab-coin::after{content:"";position:absolute;left:18%;right:18%;bottom:-14px;height:16px;border-radius:50%;
-  background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.22),transparent 100%);animation:abShade 5.4s ease-in-out calc(var(--d) * -1.3s) infinite alternate}
-@keyframes abFloat{from{transform:translateY(0) rotate(-1deg)}to{transform:translateY(-10px) rotate(1deg)}}
-@keyframes abShade{from{transform:scaleX(1);opacity:1}to{transform:scaleX(.82) translateY(10px);opacity:.6}}
-/* телефон: полка — лента, которая листается пальцем вбок; следующий предмет выглядывает из-за края */
 @media (max-width:560px){
-  .ab-shelf{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
-    margin-inline:calc(var(--pad) * -1);padding:12px var(--pad) 24px;gap:12px;--h:clamp(150px,44vw,200px)}
-  .ab-shelf::-webkit-scrollbar{display:none}
-  .ab-shelf .ab-piece{flex:0 0 40%;scroll-snap-align:center}
-  .ab-solo{justify-content:center;--h:clamp(220px,64vw,280px)}.ab-solo .ab-piece{flex-basis:78%}
+  .lx-field{--ih:clamp(130px,40vw,220px)}
+  .lx-idea{grid-column:span 6}
+  /* одна идея в направлении (гироскоп) — по центру, а не в левой половине */
+  .lx-dir-say + .lx-idea:last-child{grid-column:1 / -1}
 }
-.ab-piece figcaption{font-size:16px;line-height:1.3;text-align:center;opacity:.75;text-wrap:balance;display:flex;flex-direction:column;align-items:center;gap:8px}
-/* двусторонняя медаль: при наведении или сама — оборот */
-.ab-two .ab-coin img{backface-visibility:hidden}
-.ab-two .ab-back{position:absolute;inset:0;transform:rotateY(180deg)}
-.ab-two.flip .ab-face{transform:rotateY(-180deg)}
-.ab-two.flip .ab-back{transform:rotateY(0)}
+/* крупный вид — на темной подложке просмотра, как у всех картинок сайта; предмет тянут рукой */
+.lx-zoom{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:clamp(16px,4vw,56px);background:rgba(14,15,18,.97);color:#F4F4F6;
+  opacity:0;visibility:hidden;transition:opacity .35s var(--lx-ease),visibility 0s .35s;cursor:zoom-out;touch-action:none;overflow:hidden}
+.lx-zoom.open{opacity:1;visibility:visible;transition:opacity .35s var(--lx-ease)}
+.lx-zoom-fig{margin:0;--ih:min(calc(100dvh - 220px),640px);width:min(calc(100vw - 200px),calc(var(--ih) * 1.4));display:grid;place-items:center;
+  cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.lx-zoom-fig:active{cursor:grabbing}
+.lx-zoom-say{position:absolute;left:0;right:0;bottom:clamp(20px,4vh,40px);margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;
+  text-align:center;font-size:clamp(16px,1.3vw,19px);line-height:1.3;pointer-events:none}
+.lx-zoom-say b{font-weight:500}
+.lx-zoom-say span{opacity:.6;font-size:16px}
+@media (max-width:760px){.lx-zoom-fig{width:calc(100vw - 32px);--ih:min(calc(100dvh - 260px),520px)}}
+/* телефон боком: окно низкое — предмет занимает почти всю высоту, подпись прижата к низу */
+@media (max-height:520px){.lx-zoom-fig{--ih:calc(100dvh - 150px)}.lx-zoom-say{bottom:10px}}
+.lx-piece{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0}
+.lx-piece figcaption{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;font-size:16px;line-height:1.3;text-wrap:balance}
+.lx-piece figcaption span{opacity:.75}
+/* предмет лежит на странице: мягкая тень под ним (в темной версии ее не видно — и не нужно) */
+.lx-piece .lx-face,.lx-piece .lx-back{filter:drop-shadow(0 12px 12px rgba(0,0,0,.13))}
+:root[data-theme="dark"] .lx-piece .lx-face,:root[data-theme="dark"] .lx-piece .lx-back{filter:none}
+.lx-piece .lx-metal{transition:transform .9s var(--lx-ease)}
+.lx-piece:hover .lx-metal{transform:translateY(-6px)}
 /* выбранная идея: тег — единственный контурный элемент */
-.ab-chip{display:inline-block;font-size:16px;line-height:1;padding:8px 14px 10px;border:1.5px solid currentColor;border-radius:999px;opacity:1}
-.ab-pick figcaption{opacity:1}
+.lx-chip{font-weight:400;font-size:16px;line-height:1;white-space:nowrap;padding:7px 14px 9px;border:1.5px solid currentColor;border-radius:999px}
+.lx-pick figcaption span{opacity:1}
 
-/* ---------- каталог: все варианты сразу; строка на группу — слева название и мысль, справа предметы ---------- */
-.ab-row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);align-items:center;
-  padding:clamp(20px,2.2vw,32px) 0;border-top:1.5px solid color-mix(in srgb,currentColor 14%,transparent)}
-.ab-row:last-child{border-bottom:1.5px solid color-mix(in srgb,currentColor 14%,transparent)}
-.ab-row-head{grid-column:1 / span 4;display:flex;flex-direction:column;gap:12px;padding-right:clamp(8px,2vw,32px)}
-.ab-row-name{font-weight:500;font-size:clamp(22px,2vw,30px);line-height:1.1;margin:0}
-.ab-cat .ab-row-head .ab-about{text-align:left;align-self:auto;max-width:34ch;opacity:.8}
-.ab-row-items{grid-column:5 / -1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(8px,1.4vw,24px);align-items:start;--h:clamp(96px,10vw,140px)}
-.ab-tall .ab-row-items{--h:clamp(140px,15vw,210px)}
-.ab-cat .ab-piece{flex:none;max-width:none;opacity:1;transform:none;gap:10px}
-/* тег «пошла дальше» — под подписью, чтобы медали в ряду стояли на одной линии */
-.ab-cat .ab-piece figcaption{flex-direction:column-reverse}
-/* в каталоге предметы стоят спокойно: без покачивания и тени, при наведении чуть приподнимаются */
-.ab-cat .ab-coin{animation:none;transition:transform .5s var(--ease)}
-.ab-cat .ab-coin::after{display:none}
-.ab-cat .ab-coin:hover{transform:translateY(-6px)}
-@media (max-width:860px){
-  .ab-row-head,.ab-row-items{grid-column:1 / -1}
-  .ab-row-items{margin-top:20px;grid-template-columns:repeat(min(var(--n),4),minmax(0,1fr));--h:clamp(110px,17vw,150px)}
+/* ---------- переключатель: строка надписей, под текущей — линия таймера ---------- */
+.lx-tabs{display:flex;flex-wrap:wrap;column-gap:clamp(20px,2.6vw,40px);row-gap:4px;border-bottom:1.5px solid var(--lx-line);margin-bottom:clamp(40px,5vw,72px)}
+.lx-tab{position:relative;padding:0 0 14px;margin-bottom:-1.5px;font-size:clamp(20px,1.7vw,26px);font-weight:500;line-height:1.15;white-space:nowrap;
+  opacity:.38;cursor:pointer;transition:opacity .5s}
+.lx .lx-tab{font-weight:500;font-size:clamp(20px,1.7vw,26px)}
+.lx-tab:hover{opacity:.75}
+.lx-tab[aria-selected="true"]{opacity:1}
+.lx-tab i{position:absolute;left:0;right:0;bottom:0;height:2px;overflow:hidden;opacity:0;transition:opacity .4s}
+.lx-tab i::after{content:"";position:absolute;inset:0;background:currentColor;transform-origin:0 50%}
+.lx-tab[aria-selected="true"] i{opacity:1}
+.lx-tab.run i::after{animation:lxTick var(--ms) linear both}
+@keyframes lxTick{from{transform:scaleX(0)}to{transform:none}}
+.lx-tab:focus{outline:none}
+.lx-tab:focus-visible,.lx-opt:focus-visible,.lx-one-medal:focus-visible{outline:2px solid currentColor;outline-offset:6px;border-radius:4px}
+
+/* ---------- поиски: этапы сменяются медленным наплывом ---------- */
+.lx-scenes{display:grid;grid-template-columns:minmax(0,1fr)}
+.lx-scene{grid-area:1 / 1;display:flex;flex-direction:column;align-items:center;gap:clamp(32px,3.6vw,56px);visibility:hidden;opacity:0;transition:opacity .9s var(--lx-ease),visibility 0s .9s}
+.lx-scene.on{visibility:visible;opacity:1;transition:opacity 1.2s var(--lx-ease) .15s}
+.lx-shelf{--h:clamp(200px,25vw,340px);display:flex;justify-content:center;align-items:flex-end;gap:clamp(16px,3.4vw,64px);width:100%}
+.lx-shelf .lx-piece{flex:0 1 calc(100% / var(--n));max-width:340px}
+.lx-shelf .lx-face,.lx-shelf .lx-back{filter:drop-shadow(0 22px 20px rgba(0,0,0,.15))}
+.lx-scene .lx-about{text-align:center}
+/* крупные планы на костюме */
+.lx-wears{margin-top:clamp(64px,8vw,120px);display:flex;flex-direction:column;gap:16px}
+.lx-wears-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1.2vw,16px)}
+.lx-wears figure{margin:0;display:flex;flex-direction:column;gap:10px}
+.lx-wears figcaption{font-size:16px;line-height:1.3;opacity:.75;text-wrap:balance}
+.lx-wear{display:block;width:100%;aspect-ratio:1;padding:0;border-radius:var(--r-img);overflow:hidden;cursor:zoom-in;background:#1F2A44}
+.lx .lx-wear{background:#1F2A44}
+.lx-wear img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.4s var(--lx-ease)}
+.lx-wear:hover img{transform:scale(1.05)}
+@media (max-width:760px){.lx-wears-row{grid-template-columns:repeat(2,minmax(0,1fr))}.lx-shelf{flex-wrap:wrap;--h:clamp(150px,40vw,220px)}.lx-shelf .lx-piece{flex-basis:40%}}
+
+/* ---------- система: одна медаль в витрине меняет металл на месте ---------- */
+.lx-one{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;column-gap:clamp(20px,4vw,72px);
+  height:clamp(500px,76vh,740px);padding:clamp(24px,4vw,64px) clamp(20px,5.6vw,96px)}
+/* уровни слева: крупные надписи, они же переключатель */
+.lx-tabs-v{flex-direction:column;align-items:flex-start;row-gap:clamp(12px,1.6vw,24px);border:0;margin:0}
+.lx .lx-tabs-v .lx-tab{font-size:clamp(26px,3vw,46px);line-height:1.04;letter-spacing:-.01em;white-space:normal;text-align:left;padding-bottom:12px;max-width:9.5em}
+.lx-one-medal{position:relative;display:block;height:72%;aspect-ratio:1102 / 1388;justify-self:center;margin-bottom:7%;padding:0;cursor:zoom-in;
+  transform:perspective(1200px) rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));transition:transform .9s var(--lx-ease)}
+.lx-one-img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.lx-one-img.on{opacity:1;z-index:1}
+/* новый металл проявляется слева направо, по мягкой наклонной границе */
+.lx-one-img.in{opacity:1;z-index:2;
+  -webkit-mask:linear-gradient(100deg,#000 46%,transparent 54%) 100% 0 / 220% 100% no-repeat;mask:linear-gradient(100deg,#000 46%,transparent 54%) 100% 0 / 220% 100% no-repeat;
+  animation:lxPlate 1.3s cubic-bezier(.5,0,.2,1) both}
+@keyframes lxPlate{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+/* по границе идет блик — только по самой медали */
+.lx-one-glint{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;mix-blend-mode:screen;
+  -webkit-mask:var(--src) center / 100% 100% no-repeat;mask:var(--src) center / 100% 100% no-repeat;
+  background:linear-gradient(100deg,transparent 43%,rgba(255,255,255,.9) 50%,transparent 57%) 100% 0 / 220% 100% no-repeat}
+.lx-one-medal.plate .lx-one-glint{animation:lxPlateGlint 1.3s cubic-bezier(.5,0,.2,1) both}
+@keyframes lxPlateGlint{0%{opacity:0;background-position:100% 0}14%,86%{opacity:1}100%{opacity:0;background-position:0 0}}
+.lx-one-medal .lx-lamp{z-index:3;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.lx-one-refl{position:absolute;left:0;top:100%;width:100%;height:100%;transform:scaleY(-1);opacity:.3;filter:blur(1px);pointer-events:none;
+  -webkit-mask-image:linear-gradient(to top,#000 0,transparent 34%);mask-image:linear-gradient(to top,#000 0,transparent 34%)}
+.lx-one-refl img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1s var(--lx-ease)}
+.lx-one-refl img.on{opacity:1}
+/* справа: металл уровня и отделка */
+.lx-one-side{display:flex;flex-direction:column;gap:clamp(28px,3.4vw,52px);justify-self:end;width:min(100%,300px)}
+.lx-kv{display:flex;flex-direction:column;gap:12px}
+.lx-kv-k{font-size:16px;line-height:1.2;opacity:.55}
+.lx-one-metal{display:grid;margin:0;font-size:clamp(20px,1.7vw,26px);font-weight:500;line-height:1.2}
+.lx-one-metal span{grid-area:1 / 1;opacity:0;transition:opacity .8s var(--lx-ease)}
+.lx-one-metal span.on{opacity:1}
+.lx-opts{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.lx .lx-opt{position:relative;padding:0 0 0 18px;font-size:clamp(16px,1.3vw,19px);line-height:1.3;text-align:left;opacity:.42;cursor:pointer;transition:opacity .4s}
+.lx-opt::before{content:"";position:absolute;left:0;top:.2em;bottom:.2em;width:2px;background:currentColor;opacity:0;transition:opacity .4s}
+.lx-opt:hover{opacity:.75}
+.lx-opt[aria-pressed="true"]{opacity:1}
+.lx-opt[aria-pressed="true"]::before{opacity:1}
+@media (max-width:900px){
+  .lx-one{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto;row-gap:28px;justify-items:start}
+  .lx-one-medal{height:auto;width:min(64%,300px);margin-bottom:18%}
+  .lx-one-side{justify-self:start}
 }
-/* телефон: варианты по два в ряд, подписи помещаются */
-@media (max-width:560px){
-  .ab-row-items{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px;column-gap:16px;--h:clamp(120px,36vw,160px)}
-}
 
-/* ---------- идеи ---------- */
-.ab-ideas .ab-about,.ab-rounds .ab-about{align-self:center;text-align:center}
-/* фокус с клавиатуры — рамкой вокруг надписи; после нажатия мышью рамки нет */
-.ab-tab:focus{outline:none}
-.ab-tab:focus-visible{outline:2px solid currentColor;outline-offset:6px;border-radius:4px}
-
-/* ---------- круги правок: этапов шесть — надписи чуть мельче, чтобы встали в одну строку ---------- */
-.ab-rounds .ab-tabs{column-gap:clamp(16px,2vw,32px)}
-.ab-rounds .ab-tab{font-size:clamp(18px,1.45vw,22px)}
-/* крупные планы на костюме: строка под этапами, видна всегда */
-.ab-wears{margin-top:clamp(24px,3vw,44px);display:flex;flex-direction:column;gap:16px}
-.ab-wears-label{font-size:16px;opacity:.6}
-.ab-wears-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1.2vw,16px)}
-.ab-wears figure{margin:0;display:flex;flex-direction:column;gap:10px}
-.ab-wears figcaption{font-size:16px;line-height:1.3;opacity:.75;text-wrap:balance}
-.ab-wear{display:block;width:100%;aspect-ratio:1;padding:0;border-radius:var(--r-img);overflow:hidden;cursor:zoom-in;background:#1F2A44}
-.ab-wear img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s var(--ease)}
-.ab-wear:hover img{transform:scale(1.06)}
-/* телефон: крупные планы — тоже лентой вбок */
-@media (max-width:760px){
-  .ab-wears-row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(var(--pad) * -1);padding-inline:var(--pad)}
-  .ab-wears-row::-webkit-scrollbar{display:none}
-  .ab-wears figure{flex:0 0 44%;scroll-snap-align:start}
-}
-
-/* ---------- три уровня: три медали рядом, при смене отделки поворачиваются ребром ---------- */
-.ab-trio{--h:clamp(170px,19vw,260px);perspective:1100px}
-.ab-trio .ab-piece{opacity:1;transform:none}
-.ab-trio .ab-coin{transition:transform .26s cubic-bezier(.5,0,.9,.4)}
-.ab-trio .ab-coin.turn img{transform:rotateY(90deg) scale(.94)}
-.ab-trio .ab-coin img{transition:transform .26s cubic-bezier(.5,0,.9,.4)}
-.ab-trio figcaption{opacity:1;gap:4px;margin-top:8px}
-.ab-trio figcaption b{font-weight:500;font-size:clamp(18px,1.5vw,22px)}
-/* телефон: три уровня — списком, медаль слева, название и металл справа */
-@media (max-width:560px){
-  .ab-trio{flex-direction:column;align-items:stretch;overflow:visible;margin-inline:0;padding:0;gap:20px;--h:118px}
-  .ab-trio .ab-piece{flex:none;max-width:none;flex-direction:row;align-items:center;gap:18px}
-  .ab-trio .ab-coin{width:118px;flex:none}
-  .ab-trio figcaption{align-items:flex-start;text-align:left;margin:0}
-}
-
-/* ---------- чертеж: три вещи в масштабе на сетке; слева от границы — линии, справа — рендер ---------- */
-.ab-plan{--k:clamp(17px,2.5vw,36px);   /* сколько пикселей в сантиметре: вещи стоят в реальных пропорциях */
+/* ---------- чертеж ---------- */
+.lx-board{--k:clamp(17px,2.9vw,42px);position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;column-gap:clamp(56px,7vw,120px);row-gap:40px;
+  padding:clamp(40px,5vw,72px) 0 clamp(24px,3vw,40px);touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;
   background-image:linear-gradient(color-mix(in srgb,currentColor 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,currentColor 7%,transparent) 1px,transparent 1px);
-  background-size:var(--k) var(--k);background-position:center;padding:clamp(28px,4vw,56px) 0 clamp(20px,3vw,40px)}
-.ab-board{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;column-gap:clamp(56px,7vw,120px);row-gap:40px;
-  touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
-.ab-part{margin:0;display:flex;flex-direction:column;align-items:center;gap:16px}
-.ab-part figcaption{font-size:16px;opacity:.7;margin-top:52px}
-.ab-obj{position:relative;width:calc(var(--cm) * var(--k))}
-.ab-render,.ab-lines{position:absolute;inset:0;width:100%;height:100%}
-.ab-render{object-fit:contain;clip-path:inset(0 0 0 var(--lx,50%))}
-.ab-lines{display:block;background:currentColor;clip-path:inset(0 calc(100% - var(--lx,50%)) 0 0);
+  background-size:var(--k) var(--k);background-position:center}
+.lx-part{margin:0;display:flex;flex-direction:column;align-items:center}
+.lx-part figcaption{font-size:16px;opacity:.7;margin-top:60px}
+.lx-obj{position:relative;width:calc(var(--cm) * var(--k))}
+.lx-render,.lx-lines{position:absolute;inset:0;width:100%;height:100%}
+.lx-render{object-fit:contain;clip-path:inset(0 0 0 var(--lx,50%))}
+.lx-lines{display:block;background:currentColor;clip-path:inset(0 calc(100% - var(--lx,50%)) 0 0);
   -webkit-mask:var(--mask) center / contain no-repeat;mask:var(--mask) center / contain no-repeat}
-/* граница рендера и чертежа */
-.ab-cut{position:absolute;top:-12px;bottom:-12px;left:var(--x,50%);width:1.5px;background:currentColor;opacity:.3;pointer-events:none}
-.ab-cut::after{content:"";position:absolute;top:50%;left:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:currentColor}
-/* размерные линии: прорисовываются, подпись проявляется следом */
-.ab-dim{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.ab-dim::before{content:"";position:absolute;background:currentColor;transition:transform 1s var(--ease) .2s}
-.ab-dim b{position:relative;font-weight:500;font-size:16px;line-height:1;padding:4px 8px 6px;background:var(--bg);border-radius:4px;opacity:0;transition:opacity .5s .9s;white-space:nowrap}
-.ab-dx{left:0;right:0;top:calc(100% + 22px);height:12px;border-inline:1.5px solid}
-.ab-dx::before{left:0;right:0;top:50%;height:1.5px;transform:scaleX(0)}
-.ab-dy{top:0;bottom:0;left:calc(100% + 18px);width:12px;border-block:1.5px solid}
-.ab-dy::before{top:0;bottom:0;left:50%;width:1.5px;transform:scaleY(0)}
-.ab-dy b{writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 4px 8px 6px}
-.drawn .ab-dim::before{transform:none}
-.drawn .ab-dim b{opacity:1}
-/* телефон: все три вещи в один ряд, масштаб мельче */
-@media (max-width:560px){
-  .ab-plan{--k:11.5px}
-  .ab-board{flex-wrap:nowrap;column-gap:16px}
-  .ab-dy{left:calc(100% + 8px)}
-  .ab-dx{top:calc(100% + 14px)}
-  .ab-part figcaption{margin-top:40px;white-space:nowrap}
-}
-.ab-plan > .ab-about{margin:clamp(28px,3vw,44px) auto 0;text-align:center;max-width:56ch}
+.lx-cut{position:absolute;top:0;bottom:0;left:var(--x,50%);width:1.5px;background:currentColor;opacity:.35;pointer-events:none}
+.lx-cut::after{content:"";position:absolute;top:50%;left:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:currentColor}
+.lx-dim{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.lx-dim::before{content:"";position:absolute;background:currentColor;transition:transform 1.6s var(--lx-ease) .3s}
+.lx-dim b{position:relative;font-weight:500;font-size:16px;line-height:1;padding:4px 8px 6px;background:var(--bg);border-radius:4px;opacity:0;transition:opacity .8s 1.2s;white-space:nowrap}
+.lx-dx{left:0;right:0;top:calc(100% + 22px);height:12px;border-inline:1.5px solid}
+.lx-dx::before{left:0;right:0;top:50%;height:1.5px;transform:scaleX(0)}
+.lx-dy{top:0;bottom:0;left:calc(100% + 18px);width:12px;border-block:1.5px solid}
+.lx-dy::before{top:0;bottom:0;left:50%;width:1.5px;transform:scaleY(0)}
+.lx-dy b{writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 4px 8px 6px}
+.drawn .lx-dim::before{transform:none}
+.drawn .lx-dim b{opacity:1}
+.lx-plan-note{margin:clamp(28px,3vw,44px) auto 0;text-align:center;max-width:56ch}
 
-/* ---------- подставка: финальная крутится на витрине, три металла рядом ---------- */
-.ab-stand{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(12px,1.6vw,24px)}
-.ab-turn{display:grid;place-items:center;min-height:clamp(380px,40vw,600px);padding:clamp(24px,3vw,48px);cursor:zoom-in;perspective:1000px}
-.ab-turn img{grid-area:1 / 1;width:100%;height:clamp(280px,28vw,440px);object-fit:contain;transition:transform .38s cubic-bezier(.5,0,.9,.4),opacity .1s .37s}
-.ab-turn .ab-rear{opacity:0}
-.ab-turn.rear .ab-front{opacity:0}.ab-turn.rear .ab-rear{opacity:1}
-.ab-turn.edge img{transform:scaleX(.04)}
-.ab-turn:not(.edge) img{transition:transform .5s var(--ease),opacity .1s}
-.ab-metals{display:flex;align-items:center;padding:clamp(20px,3vw,44px) clamp(12px,2vw,28px)}
-.ab-metals .ab-shelf{width:100%;--h:clamp(200px,24vw,380px)}
-.ab-metals .ab-coin::after{display:none}   /* у подставок без теней */
-@media (max-width:760px){.ab-stand{grid-template-columns:minmax(0,1fr)}.ab-metals .ab-shelf{--h:clamp(160px,44vw,260px)}}
-/* телефон: три подставки помещаются в один ряд, без ленты */
-@media (max-width:560px){
-  .ab-turn{min-height:0;padding:20px}.ab-turn img{height:clamp(240px,70vw,300px)}
-  .ab-metals{padding:20px 12px}
-  .ab-metals .ab-shelf{overflow:visible;margin-inline:0;padding:0;gap:8px;--h:clamp(130px,38vw,170px)}
-  .ab-metals .ab-piece{flex:1 1 0}
-}
+/* ---------- подставка: в витрине поворачивается то лицом, то оборотом; рядом три металла ---------- */
+.lx-st{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:end;column-gap:clamp(24px,6vw,110px);
+  min-height:clamp(500px,76vh,740px);padding:clamp(32px,4.4vw,72px) clamp(20px,5.6vw,96px) clamp(36px,4.4vw,68px)}
+.lx-st-view{display:flex;flex-direction:column;align-items:center;gap:clamp(56px,7.4vw,104px);min-width:0}
+.lx-st-view .lx-tabs{margin:0;justify-content:center}
+.lx-st-turn{display:grid;grid-template:minmax(0,1fr) / auto;place-items:end center;height:clamp(280px,46vh,470px)}
+.lx-st-turn .lx-metal{grid-area:1 / 1;width:auto;height:100%;opacity:0;pointer-events:none;transform:none}
+.lx-st-turn .lx-metal .lx-face{width:auto;height:100%}
+.lx-st-turn .lx-metal.on{opacity:1;pointer-events:auto}
+/* поворот: прежняя сторона уходит ребром, новая приходит из-за ребра */
+.lx-st-turn.turned .lx-metal{animation:lxTurnOut .45s cubic-bezier(.5,0,.9,.5) both}
+.lx-st-turn.turned .lx-metal.on{animation:lxTurnIn .8s cubic-bezier(.1,.6,.2,1) .45s both}
+@keyframes lxTurnOut{0%{opacity:1;transform:perspective(1400px) rotateY(0)}99%{opacity:1}100%{opacity:0;transform:perspective(1400px) rotateY(-89deg)}}
+@keyframes lxTurnIn{0%{opacity:0;transform:perspective(1400px) rotateY(89deg)}1%{opacity:1;transform:perspective(1400px) rotateY(89deg)}100%{opacity:1;transform:perspective(1400px) rotateY(0)}}
+.lx-st-metals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,3vw,56px);align-items:end}
+.lx-st-metals figure{margin:0;display:flex;flex-direction:column;align-items:center;min-width:0}
+.lx-st-metals .lx-metal{width:auto;height:clamp(170px,27vh,290px)}
+.lx-st-metals .lx-metal .lx-face{width:auto;height:100%}
+.lx-st-metals figcaption{margin-top:clamp(56px,7.4vw,104px);padding-bottom:14px;font-size:clamp(16px,1.3vw,19px);line-height:1.3;opacity:.85;text-align:center;text-wrap:balance;position:relative;z-index:1}
+.lx-st .lx-refl{-webkit-mask-image:linear-gradient(to top,#000 0,transparent 22%);mask-image:linear-gradient(to top,#000 0,transparent 22%)}
+@media (max-width:900px){.lx-st{grid-template-columns:minmax(0,1fr);row-gap:56px}}
 
 /* ---------- коробка ---------- */
-.ab-box{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(12px,1.6vw,24px)}
-.ab-open{display:grid;place-items:center;padding:clamp(20px,3vw,48px);cursor:zoom-in}
-.ab-open img{width:100%;height:auto;max-height:560px;object-fit:contain;display:block;transition:transform 1s var(--ease)}
-.ab-open:hover img{transform:scale(1.03)}
-.ab-foil{display:flex;flex-direction:column;justify-content:center;gap:clamp(18px,2vw,28px);padding:0 0 0 clamp(8px,2vw,32px);min-width:0}
-/* три коробки рядом: текущая впереди, остальные по бокам мельче и бледнее; меняются местами по кругу */
-.ab-lids{position:relative;display:grid;place-items:center;padding:clamp(8px,2vw,24px) 0}
-.ab-lid{grid-area:1 / 1;width:52%;padding:0;cursor:pointer;transition:transform 1.1s cubic-bezier(.65,0,.25,1),opacity .9s ease,filter .9s}
-.ab-lid img{width:100%;height:auto;display:block}
-.ab-lid[data-p="0"]{z-index:2;cursor:zoom-in}
-.ab-lid[data-p="1"]{transform:translateX(62%) scale(.66);opacity:.5;z-index:1}
-.ab-lid[data-p="2"]{transform:translateX(-62%) scale(.66);opacity:.5;z-index:1}
-.ab-lid:not([data-p="0"]):hover{opacity:.8}
-.ab-foil .ab-about{text-align:center;align-self:center}
-.ab-foil-note{font-size:16px;line-height:1.35;opacity:.6;text-align:center;margin:0;text-wrap:balance}
-@media (max-width:760px){.ab-box{grid-template-columns:minmax(0,1fr)}.ab-foil{padding:0}}
+.lx-boxes{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,5vw,88px);align-items:center}
+.lx-open{margin:0}
+.lx-open .lx-face{filter:drop-shadow(0 34px 30px rgba(0,0,0,.2))}
+.lx-foil{display:flex;flex-direction:column;align-items:center;gap:clamp(18px,2vw,28px);min-width:0;text-align:center}
+.lx-foil .lx-about{align-self:center}
+.lx-lids{position:relative;display:grid;place-items:center;width:100%;padding:8px 0}
+.lx-lid{grid-area:1 / 1;width:54%;padding:0;cursor:pointer;transition:transform 1.3s cubic-bezier(.65,0,.25,1),opacity 1s ease}
+.lx-lid img{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 16px rgba(0,0,0,.18))}
+.lx-lid[data-p="0"]{z-index:2;cursor:zoom-in}
+.lx-lid[data-p="1"]{transform:translateX(60%) scale(.64);opacity:.5;z-index:1}
+.lx-lid[data-p="2"]{transform:translateX(-60%) scale(.64);opacity:.5;z-index:1}
+.lx-lid:not([data-p="0"]):hover{opacity:.8}
+:root[data-theme="dark"] .lx-open .lx-face,:root[data-theme="dark"] .lx-lid img{filter:none}
+@media (max-width:900px){.lx-boxes{grid-template-columns:minmax(0,1fr)}}
 
-
-/* ---------- витрина: лампа ходит за курсором, медали поворачиваются к свету ---------- */
-.ab-show{padding:clamp(28px,5vw,80px) clamp(16px,3vw,48px);cursor:crosshair}
-.ab-case{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,32px);align-items:center;perspective:1200px}
-.ab-gem{display:block;padding:0;cursor:zoom-in;transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));transform-style:preserve-3d}
-.ab-gem img{display:block;width:100%;height:auto;animation:abFloat 6s ease-in-out calc(var(--d) * -1.5s) infinite alternate}
-.ab-g4{grid-column:2 / span 2;width:70%;justify-self:center;margin-top:clamp(8px,2vw,24px)}
-/* свет лампы: мягкое пятно, металлы под ним вспыхивают, черный фон почти не меняется */
-.ab-lamp{position:absolute;inset:0;z-index:2;pointer-events:none;mix-blend-mode:soft-light;
-  background:radial-gradient(circle at var(--lx,30%) var(--ly,30%),rgba(255,255,255,.85) 0,rgba(255,255,255,.25) 16%,transparent 38%)}
-.ab-strip{display:block;width:100%;margin-top:clamp(12px,1.6vw,24px);padding:0;border-radius:var(--r-img);overflow:hidden;cursor:zoom-in;background:var(--ab-night)}
-.ab-strip img{width:100%;height:auto;display:block;transition:transform 1s var(--ease)}
-.ab-strip:hover img{transform:scale(1.02)}
-@media (max-width:760px){.ab-case{grid-template-columns:repeat(2,minmax(0,1fr))}.ab-g4{grid-column:1 / -1;width:60%}}
+/* ---------- финал: брошь крупно и общий кадр, по которому ходит свет ---------- */
+.lx-br{display:grid;place-items:center;min-height:clamp(380px,62vh,620px);padding:clamp(40px,5vw,80px) clamp(20px,5.6vw,96px)}
+.lx-brooch{width:min(58%,780px);margin:0;display:flex;flex-direction:column;align-items:center}
+.lx-brooch .lx-refl{opacity:.26;-webkit-mask-image:linear-gradient(to top,#000 0,transparent 30%);mask-image:linear-gradient(to top,#000 0,transparent 30%)}
+.lx-brooch figcaption{margin-top:clamp(64px,8vw,120px);font-size:clamp(16px,1.3vw,19px);line-height:1.3;opacity:.85;position:relative;z-index:1}
+.lx-band-next{margin-top:var(--lx-side)}
+.lx-final{position:relative;display:block;width:100%;padding:0;border-radius:var(--r-img,6px);overflow:hidden;cursor:zoom-in;isolation:isolate}
+.lx .lx-final{background:#111}
+.lx-final img{display:block;width:100%;height:auto}
+.lx-final-light{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;
+  background:radial-gradient(30% 52% at var(--lx,30%) var(--ly,40%),rgba(255,255,255,.85) 0,rgba(255,255,255,.3) 40%,transparent 74%)}
 
 @media (prefers-reduced-motion: reduce){
-  .ab-viz,.ab-piece{opacity:1;transform:none;transition:none}
-  .ab-coin,.ab-coin::after,.ab-gem img{animation:none}
+  .lx [data-r]{opacity:1;transform:none;transition:none}
+  .lx-metal,.lx-one-medal{transition:none}
+  .lx-gm .lx-glint,.lx-st-turn.turned .lx-metal,.lx-st-turn.turned .lx-metal.on{animation:none}
 }
