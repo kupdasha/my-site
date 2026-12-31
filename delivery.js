@@ -175,12 +175,13 @@ const FACE = `<svg viewBox="0 0 100 100" aria-hidden="true">
   <path class="yd-eye yd-er" d="M66.3 21.7 77.9 44.2H72.6V63.2H60V44.2H54.7Z"/>
   <path class="yd-smile" d="M22 68Q50.5 80.2 79 68V75.3Q50.5 85.5 22 75.3Z"/>
   <ellipse class="yd-o" cx="50.5" cy="74" rx="4.6" ry="6.6"/>
+  <g class="yd-laugh"><path class="yd-lw" d="M21 66H80Q80 91 50.5 91Q21 91 21 66Z"/><path class="yd-ld" d="M25.5 70H75.5Q74.5 87 50.5 87Q26.5 87 25.5 70Z"/><path class="yd-lt" d="M38.5 85.6Q50.5 78.5 62.5 85.6Q50.5 88.4 38.5 85.6Z"/></g>
 </svg>`;
-const MOODS = ['wow', 'wink', 'look', 'glad'];   // удивилась, подмигнула, оглядывается, радуется
+const MOODS = ['wow', 'wink', 'laugh', 'glad'];   // удивилась, подмигнула, смеется, радуется (распахивает клапаны) — как в роликах-скетчах
 
 function mountBoxes(root, b){
   root.innerHTML = `${b.caption ? `<p class="camp-cap">${H.T(b.caption)}</p>` : ''}<div class="yd-boxes" aria-hidden="true">${MOODS.map(m =>
-    `<div class="yd-bx" data-mood="${m}"><div class="yd-sc"><div class="yd-hopper"><div class="yd-cube"><i class="yd-k"></i><i class="yd-t"></i><i class="yd-l"></i><i class="yd-r"></i><i class="yd-f">${FACE}</i></div></div></div></div>`).join('')}</div>`;
+    `<div class="yd-bx" data-mood="${m}"><div class="yd-sc"><div class="yd-hopper"><div class="yd-cube"><i class="yd-t"></i><i class="yd-k"></i><i class="yd-fl"></i><i class="yd-fr"></i><i class="yd-l"></i><i class="yd-r"></i><i class="yd-f">${FACE}</i></div></div></div></div>`).join('')}</div>`;
   const boxes = root.querySelector('.yd-boxes');
   // живут только на экране
   new IntersectionObserver(es => es.forEach(en => boxes.classList.toggle('go', en.isIntersecting)), { rootMargin: '100px 0px' }).observe(boxes);

@@ -55,57 +55,87 @@
 .yd-ch .camp-cap{margin-top:0}
 .yd-boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
 .yd-bx{position:relative;aspect-ratio:1;container-type:inline-size}
-.yd-sc{position:absolute;inset:0;perspective:300cqw;perspective-origin:50% 36%}
-.yd-hopper{position:absolute;left:17cqw;top:22cqw;width:66cqw;height:68cqw;transform-style:preserve-3d;transform-origin:50% 100%}
-.yd-cube{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(-7deg) rotateY(20deg)}
+.yd-sc{position:absolute;inset:0;perspective:700cqw;perspective-origin:50% 30%}   /* перспектива слабая, как в роликах: дальний край коробки почти той же ширины, что ближний */
+.yd-hopper{position:absolute;left:17cqw;top:24cqw;width:66cqw;height:66cqw;transform-style:preserve-3d;transform-origin:50% 100%}
+.yd-cube{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(-5deg) rotateY(16deg)}
 .yd-cube i{position:absolute;left:0;top:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 /* гофра — тонкие вертикальные полоски, как на картоне в роликах */
 .yd-f{transform:translateZ(33cqw);background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 .4cqw,rgba(255,255,255,0) .4cqw 1.2cqw),linear-gradient(180deg,#ff5411,#fc4505)}
 .yd-l{transform:rotateY(-90deg) translateZ(33cqw);background:repeating-linear-gradient(90deg,rgba(0,0,0,.04) 0 .4cqw,rgba(0,0,0,0) .4cqw 1.2cqw),linear-gradient(90deg,#e62800,#f43300)}
 .yd-r{transform:rotateY(90deg) translateZ(33cqw);background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 .4cqw,rgba(255,255,255,0) .4cqw 1.2cqw),linear-gradient(90deg,#ff6630,#ff7642)}
-.yd-cube .yd-t{height:66cqw;transform:rotateX(90deg) translateZ(33cqw);background:linear-gradient(0deg,#fb8a57 0 14%,#b81400 14%,#8f0000 100%)}   /* коробка открыта: светлая кромка картона, за ней темное нутро */
-.yd-cube .yd-k{height:6.5cqw;top:-6.5cqw;transform-origin:50% 100%;transform:translateZ(-33cqw) rotateX(16deg);backface-visibility:visible;-webkit-backface-visibility:visible;background:linear-gradient(180deg,#d02600,#8f0000)}   /* задний клапан стоит над коробкой, как в роликах */
+/* крышка закрыта (просьба 31.12): светлая грань со швом между клапанами; у радостной коробки на время прыжка открывается темное нутро */
+.yd-cube .yd-t{transform:rotateX(90deg) translateZ(33cqw);background-color:#ff7440;background-image:linear-gradient(0deg,rgba(0,0,0,0) 48.6%,rgba(150,24,0,.6) 48.6% 51.4%,rgba(0,0,0,0) 51.4%),linear-gradient(90deg,#ff6a33,#ff8452)}
+/* клапаны: в покое сложены внутрь и не видны, у радостной коробки распахиваются */
+.yd-cube :is(.yd-k,.yd-fl,.yd-fr){backface-visibility:visible;-webkit-backface-visibility:visible;background:linear-gradient(180deg,#ff6a2c,#f84a0c);opacity:0}
+.yd-cube .yd-k{height:20cqw;top:-20cqw;transform-origin:50% 100%;transform:translateZ(-33cqw) rotateX(-170deg)}
+.yd-cube .yd-fl{width:17cqw;left:-17cqw;transform-origin:100% 50%;transform:rotateX(90deg) translateZ(33cqw) rotateY(-100deg)}
+.yd-cube .yd-fr{width:17cqw;left:100%;transform-origin:0 50%;transform:rotateX(90deg) translateZ(33cqw) rotateY(100deg)}
 .yd-f svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.yd-eye,.yd-smile{fill:#f7f5f3}
+.yd-eye,.yd-smile,.yd-lw{fill:#f7f5f3}
+.yd-ld{fill:#8a1503}
+.yd-lt{fill:#f59a9a}
 .yd-o{fill:#8a1503;stroke:#f7f5f3;stroke-width:2.4;opacity:0}
+.yd-laugh{opacity:0;transform-box:fill-box;transform-origin:50% 0}
 .yd-eye,.yd-o{transform-box:fill-box;transform-origin:50% 100%}
 .yd-smile{transform-box:fill-box;transform-origin:50% 0}
 
-/* у каждой коробки своя эмоция; пока блок не на экране, движение стоит */
-.yd-cube,.yd-hopper,.yd-eye,.yd-smile,.yd-o{animation-play-state:paused;animation-timing-function:cubic-bezier(.45,0,.25,1);animation-iteration-count:infinite}
-.yd-boxes.go :is(.yd-cube,.yd-hopper,.yd-eye,.yd-smile,.yd-o){animation-play-state:running}
+/* у каждой коробки своя эмоция, как в роликах-скетчах; пока блок не на экране, движение стоит */
+.yd-cube,.yd-cube i,.yd-hopper,.yd-eye,.yd-smile,.yd-o,.yd-laugh{animation-play-state:paused;animation-timing-function:cubic-bezier(.45,0,.25,1);animation-iteration-count:infinite}
+.yd-boxes.go :is(.yd-cube,.yd-cube i,.yd-hopper,.yd-eye,.yd-smile,.yd-o,.yd-laugh){animation-play-state:running}
 
-/* удивилась: глаза вверх, вместо улыбки «о» */
-[data-mood="wow"] .yd-cube{animation-name:yd-wow-turn;animation-duration:6s}
-[data-mood="wow"] .yd-eye{animation-name:yd-wow-eye;animation-duration:6s}
-[data-mood="wow"] .yd-smile{animation-name:yd-wow-smile;animation-duration:6s}
-[data-mood="wow"] .yd-o{animation-name:yd-wow-o;animation-duration:6s}
-@keyframes yd-wow-turn{0%,10%,100%{transform:rotateX(-7deg) rotateY(24deg)}50%,72%{transform:rotateX(-7deg) rotateY(5deg)}}
-@keyframes yd-wow-eye{0%,12%,50%,100%{transform:none}18%,42%{transform:translateY(-3.5px)}}
-@keyframes yd-wow-smile{0%,12%,52%,100%{opacity:1;transform:none}16%,44%{opacity:0;transform:scale(.3,.6)}}
-@keyframes yd-wow-o{0%,13%,49%,100%{opacity:0;transform:scale(.5)}18%,43%{opacity:1;transform:none}}
+/* удивилась: подпрыгнула и вытянулась, глаза вверх и крупнее, вместо улыбки «о» */
+[data-mood="wow"] .yd-cube{animation-name:yd-wow-turn;animation-duration:5.2s}
+[data-mood="wow"] .yd-hopper{animation-name:yd-wow-hop;animation-duration:5.2s}
+[data-mood="wow"] .yd-eye{animation-name:yd-wow-eye;animation-duration:5.2s}
+[data-mood="wow"] .yd-smile{animation-name:yd-wow-smile;animation-duration:5.2s}
+[data-mood="wow"] .yd-o{animation-name:yd-wow-o;animation-duration:5.2s}
+@keyframes yd-wow-turn{0%,12%,100%{transform:rotateX(-5deg) rotateY(18deg)}22%,50%{transform:rotateX(-7deg) rotateY(4deg)}66%{transform:rotateX(-5deg) rotateY(-14deg)}84%{transform:rotateX(-5deg) rotateY(22deg)}}
+@keyframes yd-wow-hop{0%,10%,34%,100%{transform:none}14%{transform:scale(1.07,.9)}20%{transform:translateY(-9cqw) scale(.94,1.1)}27%{transform:scale(1.05,.94)}40%,48%{transform:rotate(-3deg)}44%{transform:rotate(3deg)}54%{transform:none}}
+@keyframes yd-wow-eye{0%,13%,56%,100%{transform:none}20%,48%{transform:translateY(-5px) scale(1.14,1.18)}}
+@keyframes yd-wow-smile{0%,13%,58%,100%{opacity:1;transform:none}17%,52%{opacity:0;transform:scale(.3,.6)}}
+@keyframes yd-wow-o{0%,14%,56%,100%{opacity:0;transform:scale(.4)}20%,30%{opacity:1;transform:scale(1.5,1.7)}40%,50%{opacity:1;transform:scale(1.15)}}
 
-/* подмигнула: правая стрелка приседает, потом коробка показывает бока */
-[data-mood="wink"] .yd-cube{animation-name:yd-wink-turn;animation-duration:7s}
-[data-mood="wink"] .yd-er{animation-name:yd-wink-eye;animation-duration:7s}
-@keyframes yd-wink-turn{0%,30%,100%{transform:rotateX(-7deg) rotateY(9deg)}52%{transform:rotateX(-7deg) rotateY(-23deg)}80%{transform:rotateX(-7deg) rotateY(27deg)}}
-@keyframes yd-wink-eye{0%,7%,27%,100%{transform:none}12%,22%{transform:scale(.62,.42)}}
+/* подмигнула: правая стрелка сжимается в точку, голова набок, потом показывает бока */
+[data-mood="wink"] .yd-cube{animation-name:yd-wink-turn;animation-duration:6s}
+[data-mood="wink"] .yd-hopper{animation-name:yd-wink-hop;animation-duration:6s}
+[data-mood="wink"] .yd-er{animation-name:yd-wink-eye;animation-duration:6s}
+[data-mood="wink"] .yd-smile{animation-name:yd-wink-smile;animation-duration:6s}
+@keyframes yd-wink-turn{0%,34%,100%{transform:rotateX(-5deg) rotateY(10deg)}56%{transform:rotateX(-5deg) rotateY(-26deg)}80%{transform:rotateX(-5deg) rotateY(28deg)}}
+@keyframes yd-wink-hop{0%,6%,32%,100%{transform:none}12%,24%{transform:rotate(7deg)}}
+@keyframes yd-wink-eye{0%,7%,30%,100%{transform:none}12%,24%{transform:scale(.36,.2)}}
+@keyframes yd-wink-smile{0%,7%,30%,100%{transform:none}12%,24%{transform:scale(1.06,1.5)}}
 
-/* оглядывается: поворачивается из стороны в сторону, глаза ведут */
-[data-mood="look"] .yd-cube{animation-name:yd-look-turn;animation-duration:8s}
-[data-mood="look"] .yd-eye{animation-name:yd-look-eye;animation-duration:8s}
-@keyframes yd-look-turn{0%,100%{transform:rotateX(-7deg) rotateY(25deg)}50%{transform:rotateX(-7deg) rotateY(-18deg)}}
-@keyframes yd-look-eye{0%,100%{transform:translateX(2.6px)}50%{transform:translateX(-2.6px)}}
+/* смеется: глаза сжались, рот «о», потом хохочет — рот открыт, коробка трясется */
+[data-mood="laugh"] .yd-cube{animation-name:yd-laugh-turn;animation-duration:6.4s}
+[data-mood="laugh"] .yd-hopper{animation-name:yd-laugh-hop;animation-duration:6.4s}
+[data-mood="laugh"] .yd-eye{animation-name:yd-laugh-eye;animation-duration:6.4s}
+[data-mood="laugh"] .yd-smile{animation-name:yd-laugh-smile;animation-duration:6.4s}
+[data-mood="laugh"] .yd-o{animation-name:yd-laugh-o;animation-duration:6.4s}
+[data-mood="laugh"] .yd-laugh{animation-name:yd-laugh-mouth;animation-duration:6.4s}
+@keyframes yd-laugh-turn{0%,100%{transform:rotateX(-5deg) rotateY(18deg)}16%,30%{transform:rotateX(-5deg) rotateY(2deg)}60%{transform:rotateX(-7deg) rotateY(-12deg)}80%{transform:rotateX(-5deg) rotateY(14deg)}}
+@keyframes yd-laugh-hop{0%,32%,82%,100%{transform:none}38%,50%,62%,74%{transform:translateY(-3.4cqw) scale(.98,1.04)}44%,56%,68%{transform:scale(1.03,.96)}}
+@keyframes yd-laugh-eye{0%,12%,34%,100%{transform:none}18%,28%{transform:scale(.5,.26)}40%,76%{transform:scale(1,.86)}}
+@keyframes yd-laugh-smile{0%,12%,84%,100%{opacity:1;transform:none}16%,80%{opacity:0;transform:scale(.4,.6)}}
+@keyframes yd-laugh-o{0%,13%,33%,100%{opacity:0;transform:scale(.4)}18%,28%{opacity:1;transform:scale(1.1)}}
+@keyframes yd-laugh-mouth{0%,30%,84%,100%{opacity:0;transform:scale(.7,.2)}36%,48%,60%,72%{opacity:1;transform:none}42%,54%,66%{opacity:1;transform:scale(1,.72)}78%{opacity:1;transform:scale(.9,.45)}}
 
-/* радуется: два прыжка, улыбка шире, наклон головы, моргнула */
+/* радуется: присела, подпрыгнула и распахнула клапаны, улыбка во весь рот */
 [data-mood="glad"] .yd-cube{animation-name:yd-glad-turn;animation-duration:6.4s}
 [data-mood="glad"] .yd-hopper{animation-name:yd-glad-hop;animation-duration:6.4s}
 [data-mood="glad"] .yd-smile{animation-name:yd-glad-smile;animation-duration:6.4s}
 [data-mood="glad"] .yd-eye{animation-name:yd-glad-eye;animation-duration:6.4s}
-@keyframes yd-glad-turn{0%,100%{transform:rotateX(-7deg) rotateY(-14deg)}50%{transform:rotateX(-7deg) rotateY(-4deg)}}
-@keyframes yd-glad-hop{0%,6%,18%,30%,46%,100%{transform:none}12%{transform:translateY(-7cqw)}24%{transform:translateY(-5cqw)}60%{transform:rotate(-6deg)}78%{transform:rotate(5deg)}90%{transform:none}}
-@keyframes yd-glad-smile{0%,4%,34%,100%{transform:none}10%,28%{transform:scale(1.1,1.55)}}
-@keyframes yd-glad-eye{0%,64%,70%,100%{transform:none}67%{transform:scaleY(.2)}}
+[data-mood="glad"] .yd-t{animation-name:yd-glad-t;animation-duration:6.4s;animation-timing-function:step-end}
+[data-mood="glad"] .yd-k{animation-name:yd-glad-k;animation-duration:6.4s}
+[data-mood="glad"] .yd-fl{animation-name:yd-glad-fl;animation-duration:6.4s}
+[data-mood="glad"] .yd-fr{animation-name:yd-glad-fr;animation-duration:6.4s}
+@keyframes yd-glad-turn{0%,100%{transform:rotateX(-5deg) rotateY(-16deg)}26%,70%{transform:rotateX(-7deg) rotateY(-3deg)}}
+@keyframes yd-glad-hop{0%,10%,40%,100%{transform:none}16%{transform:scale(1.08,.88)}24%{transform:translateY(-10cqw) scale(.95,1.08)}32%{transform:scale(1.05,.94)}50%{transform:rotate(-6deg)}60%{transform:rotate(5deg)}70%{transform:none}}
+@keyframes yd-glad-smile{0%,18%,78%,100%{transform:none}26%,70%{transform:scale(1.12,1.9)}}
+@keyframes yd-glad-eye{0%,10%,22%,100%{transform:none}16%{transform:scale(1,.6)}26%,70%{transform:translateY(-3px)}}
+@keyframes yd-glad-t{0%,81%,100%{background-image:linear-gradient(0deg,rgba(0,0,0,0) 48.6%,rgba(150,24,0,.6) 48.6% 51.4%,rgba(0,0,0,0) 51.4%),linear-gradient(90deg,#ff6a33,#ff8452)}19%{background-image:linear-gradient(90deg,#9c0b00,#d42600)}}
+@keyframes yd-glad-k{0%,18%,82%,100%{opacity:0;transform:translateZ(-33cqw) rotateX(-170deg)}19%,81%{opacity:1}26%,34%,74%{opacity:1;transform:translateZ(-33cqw) rotateX(-8deg)}30%{opacity:1;transform:translateZ(-33cqw) rotateX(8deg)}}
+@keyframes yd-glad-fl{0%,18%,82%,100%{opacity:0;transform:rotateX(90deg) translateZ(33cqw) rotateY(-100deg)}19%,81%{opacity:1}26%,34%,74%{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(42deg)}30%{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(24deg)}}
+@keyframes yd-glad-fr{0%,18%,82%,100%{opacity:0;transform:rotateX(90deg) translateZ(33cqw) rotateY(100deg)}19%,81%{opacity:1}26%,34%,74%{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(-42deg)}30%{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(-24deg)}}
 
 /* ---------- планшет и телефон ---------- */
 /* пять этапов в ряд уже не помещаются без переносов по слогам: линия идет сверху вниз слева, этапы — строками */
@@ -121,7 +151,10 @@
   .yd-done{position:relative;text-align:left;padding-bottom:0}
   .yd-done::before{left:-27px;right:auto}
   .yd-done b{display:block}
-  .yd-boxes{gap:10px}
+  /* коробки в два ряда — крупнее; сверху и снизу больше воздуха, чтобы блок не слипался с текстом и заголовком ролика */
+  .yd-boxes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;max-width:560px;margin-inline:auto}
+  .yd-ch[data-yd="boxes"]{margin-top:56px;margin-bottom:88px}
+  .yd-ch[data-yd="boxes"] .camp-cap{margin-bottom:20px}
 }
 /* планшет: название этапа и строка о нем — рядом */
 @media (min-width:701px) and (max-width:900px){
@@ -130,20 +163,24 @@
 }
 @media (max-width:700px){
   .yd-stop b,.yd-done b{font-size:20px}
-  .yd-boxes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .yd-ch[data-yd="boxes"]{margin-top:44px;margin-bottom:72px}
 }
 @media (prefers-reduced-motion:reduce){
   .yd-grid,.yd-cover{transition:none}
   /* без движения у каждой коробки остается ее выражение */
-  .yd-cube,.yd-hopper,.yd-eye,.yd-smile,.yd-o,.yd-box svg{animation:none!important}
+  .yd-cube,.yd-cube i,.yd-hopper,.yd-eye,.yd-smile,.yd-o,.yd-laugh,.yd-box svg{animation:none!important}
   [data-mood="wow"] .yd-smile{opacity:0}
-  [data-mood="wow"] .yd-o{opacity:1}
-  [data-mood="wow"] .yd-eye{transform:translateY(-3.5px)}
-  [data-mood="wink"] .yd-er{transform:scale(.62,.42)}
-  [data-mood="wink"] .yd-cube{transform:rotateX(-7deg) rotateY(9deg)}
-  [data-mood="look"] .yd-cube{transform:rotateX(-7deg) rotateY(-18deg)}
-  [data-mood="look"] .yd-eye{transform:translateX(-2.6px)}
-  [data-mood="glad"] .yd-cube{transform:rotateX(-7deg) rotateY(-14deg)}
-  [data-mood="glad"] .yd-hopper{transform:rotate(-6deg)}
-  [data-mood="glad"] .yd-smile{transform:scale(1.1,1.55)}
+  [data-mood="wow"] .yd-o{opacity:1;transform:scale(1.15)}
+  [data-mood="wow"] .yd-eye{transform:translateY(-5px) scale(1.14,1.18)}
+  [data-mood="wink"] .yd-er{transform:scale(.36,.2)}
+  [data-mood="wink"] .yd-hopper{transform:rotate(7deg)}
+  [data-mood="laugh"] .yd-smile{opacity:0}
+  [data-mood="laugh"] .yd-laugh{opacity:1;transform:none}
+  [data-mood="glad"] .yd-cube{transform:rotateX(-7deg) rotateY(-3deg)}
+  [data-mood="glad"] .yd-smile{transform:scale(1.12,1.9)}
+  [data-mood="glad"] .yd-t{background-image:linear-gradient(90deg,#9c0b00,#d42600)}
+  [data-mood="glad"] .yd-k{opacity:1;transform:translateZ(-33cqw) rotateX(-8deg)}
+  [data-mood="glad"] .yd-fl{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(42deg)}
+  [data-mood="glad"] .yd-fr{opacity:1;transform:rotateX(90deg) translateZ(33cqw) rotateY(-42deg)}
+}
 }
