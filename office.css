@@ -264,6 +264,8 @@
    ================================================================ */
 .rl-try{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(24px,4vw,64px);row-gap:clamp(40px,4.4vw,64px);align-items:center;padding-top:clamp(40px,4.6vw,68px);margin-bottom:clamp(72px,8vw,120px)}
 .rl-try-say{display:flex;flex-direction:column;gap:clamp(12px,1.3vw,20px);min-width:0}
+/* заголовок здесь один, без строки под ним (просьба 31.12): где хватает места, стоит в одну строку с кнопками */
+.rl-try .rl-title{max-width:none}
 .rl-try-btns{display:flex;justify-content:flex-end;gap:12px}
 :root .rl-try .rl-try-btn{background:var(--accent);color:var(--accent-text)}
 :root .rl-try .rl-try-btn:hover{background:var(--ink);color:var(--bg)}
