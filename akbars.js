@@ -432,9 +432,11 @@ function ideasHTML(ch){
     </figure>`;
   };
   const say = g => `<div class="lx-dir-say"><h3>${H.T(g.name)}</h3>${g.text ? `<p>${H.T(g.text)}</p>` : ''}</div>`;
+  // композиция «змейкой»: знаки то слева, то справа от текста направления (стороны чередует CSS по номеру ряда);
+  // data-n — сколько знаков в направлении: у единственного (гироскоп) знак стоит рядом со своим текстом
   return `<section class="lx-sec wrap lx-ideas">
     ${head(ch)}
-    <div class="lx-field">${ch.ideas.groups.map(g => `<div class="lx-dir" data-r>${say(g)}${g.items.map(it => fig(it, g)).join('')}</div>`).join('')}</div>
+    <div class="lx-field">${ch.ideas.groups.map(g => `<div class="lx-dir" data-r data-n="${g.items.length}">${say(g)}${g.items.map(it => fig(it, g)).join('')}</div>`).join('')}</div>
   </section>`;
 }
 function liveIdeas(sec, ch){
@@ -467,7 +469,8 @@ function liveIdeas(sec, ch){
     return p;
   });
   const gyro = pcs.find(p => p.gyro), others = pcs.filter(p => !p.gyro);
-  const zoom = zoomView(pcs, () => sec.isConnected);
+  // крупный вид закрыли — предметы в рядах снова поворачиваются сами (пока он открыт, цикл стоит)
+  const zoom = zoomView(pcs, () => sec.isConnected, () => { kick = performance.now(); wind = performance.now() - 600; wake(); });
   onScreen(field, v => { on = v; if (v) { kick = performance.now() - 900; wind = performance.now() - 800; wake(); } }, '0px');
   function loop(now){
     raf = 0;
@@ -507,7 +510,7 @@ function liveIdeas(sec, ch){
   }
 }
 // крупный вид: предмет на темной подложке просмотра (как у всех картинок сайта), поворачивается сам, рукой — крутится
-function zoomView(pcs, alive){
+function zoomView(pcs, alive, after){
   let box = null, cur = -1, T = null, raf = 0, prev = 0, tm = 0, touched = false, from = null;
   const isOpen = () => !!box && box.classList.contains('open');
   const wake = () => { if (!raf) { prev = performance.now(); raf = requestAnimationFrame(loop); } };
@@ -547,9 +550,10 @@ function zoomView(pcs, alive){
   };
   const key = e => {
     if (!isOpen()) return;
-    if (e.key === 'Escape') close();
-    else if (e.key === 'ArrowLeft') show(cur - 1, -1);
-    else if (e.key === 'ArrowRight') show(cur + 1, 1);
+    // клавиша достается только крупному виду: иначе Esc заодно закрывал сам кейс (его слушает app.js)
+    if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); }
+    else if (e.key === 'ArrowLeft') { e.stopImmediatePropagation(); show(cur - 1, -1); }
+    else if (e.key === 'ArrowRight') { e.stopImmediatePropagation(); show(cur + 1, 1); }
   };
   const build = () => {
     box = document.createElement('div');
@@ -567,7 +571,7 @@ function zoomView(pcs, alive){
       else if (!e.target.closest('.lx-zoom-fig')) close();
     });
     box.addEventListener('wheel', e => e.preventDefault(), { passive: false });
-    addEventListener('keydown', key);
+    addEventListener('keydown', key, true);   // на входе события — раньше обработчиков сайта
   };
   function open(i){
     if (!box) build();
@@ -580,8 +584,9 @@ function zoomView(pcs, alive){
     if (!box) return;
     clearTimeout(tm); box.classList.remove('open'); T = null;
     if (from && from.isConnected) from.focus({ preventScroll: true });
+    if (after) after();
   }
-  const destroy = () => { clearTimeout(tm); removeEventListener('keydown', key); if (box) box.remove(); box = null; T = null; };
+  const destroy = () => { clearTimeout(tm); removeEventListener('keydown', key, true); if (box) box.remove(); box = null; T = null; };
   return { open, close, isOpen, destroy };
 }
 

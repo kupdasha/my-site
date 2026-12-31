@@ -79,11 +79,19 @@
 @keyframes lxSheen{0%{opacity:1;background-position:140% 0}34%{opacity:1;background-position:-40% 0}35%,100%{opacity:0;background-position:-40% 0}}
 
 /* ---------- концепции: все идеи сразу, на фоне страницы; каждую можно повернуть ---------- */
-/* сетка страницы: название и мысль направления — в левых четырех колонках, предметы — с пятой (там же начинаются заголовки глав),
-   по две колонки на предмет; ряды плотные, чтобы на экране были видны почти все идеи разом */
-.lx-field{display:grid;row-gap:clamp(40px,4.4vw,68px);--ih:clamp(120px,13.6vw,200px)}
+/* композиция «змейкой» (просьба Даши 31.12: «знаки можешь располагать слева, справа, сделай верстку композиционно поинтереснее»):
+   текст направления и его знаки стоят рядом и от ряда к ряду меняются сторонами — знаки слева, справа, слева, справа.
+   У единственного знака направления (гироскоп, data-n="1") текст стоит сразу справа от него, на оси заголовков глав:
+   в общей таблице «текст слева, четыре знака справа» рядом с ним оставалось пустое место.
+   Сетка страницы — 12 колонок. Между направлениями отступ вдвое-втрое больше, чем внутри направления (просьба Даши 31.12:
+   «поправь отступы между блоками, чтобы было понятно, к какой модели относится текст» — текст одного ряда стоял
+   почти вплотную к знакам соседнего); текст стоит по середине высоты своих знаков */
+/* вступление главы отстоит от первого направления так же, как направления друг от друга: иначе оно читалось как текст первого знака */
+.lx-ideas{--gap:clamp(76px,9vw,136px)}
+.lx-ideas .lx-head{margin-bottom:var(--gap)}
+.lx-field{display:grid;row-gap:var(--gap);--ih:clamp(120px,13.6vw,200px)}
 .lx-dir{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);row-gap:28px;align-items:start}
-.lx-dir-say{grid-column:1 / span 4;display:flex;flex-direction:column;gap:12px;padding-right:clamp(0px,2.4vw,40px)}
+.lx-dir-say{display:flex;flex-direction:column;gap:12px}
 .lx-dir-say h3{font-weight:500;font-size:clamp(24px,2.6vw,38px);line-height:1.06;letter-spacing:-.01em;margin:0;text-wrap:balance}
 .lx-dir-say p{font-size:clamp(16px,1.2vw,18px);line-height:1.45;margin:0;opacity:.8;text-wrap:pretty}
 .lx-idea{grid-column:span 2;margin:0;min-width:0;display:flex;flex-direction:column;align-items:center;cursor:zoom-in;touch-action:pan-y;
@@ -100,17 +108,38 @@
 .lx-spin.back .b,.lx-spin.live canvas{opacity:1}
 .lx-idea figcaption{width:100%;margin-top:clamp(12px,1.4vw,18px);display:flex;flex-direction:column;align-items:center;gap:10px;
   text-align:center;font-size:16px;line-height:1.3;text-wrap:balance}
-/* до 1100 px (планшет, в том числе лежа) название и мысль направления — над предметами: в четырех колонках слева текст и подписи шли в три строки */
-@media (max-width:1100px){
-  .lx-field{--ih:clamp(130px,22vw,220px)}
-  .lx-dir-say{grid-column:1 / -1;padding-right:0;max-width:52ch}
+/* компьютер: текст — четыре колонки, знаки — четыре в ряд по две колонки; четные ряды — текст слева, нечетные — справа */
+@media (min-width:961px){
+  .lx-dir-say{grid-column:1 / span 4;grid-row:1;padding-right:clamp(0px,2.4vw,40px);min-height:var(--ih);justify-content:center}
+  .lx-dir:nth-child(odd) .lx-dir-say{grid-column:9 / span 4;padding-right:0}
+  .lx-dir[data-n="1"] .lx-dir-say{grid-column:5 / span 6;max-width:56ch}
+  .lx-dir[data-n="1"] .lx-idea{grid-column:3 / span 2;grid-row:1}
+}
+/* планшет и узкое окно (в четырех колонках текст и подписи шли в три строки): страница пополам —
+   текст с одной стороны, знаки с другой 2 × 2, крупнее; стороны так же чередуются */
+@media (min-width:701px) and (max-width:960px){
+  .lx-ideas{--gap:clamp(84px,11vw,112px)}
+  .lx-field{--ih:clamp(130px,20vw,210px)}
+  .lx-dir-say{grid-column:1 / span 6;grid-row:1 / span 2;align-self:center;padding-right:clamp(8px,3vw,36px);max-width:52ch}
+  .lx-dir:nth-child(odd) .lx-dir-say{grid-column:7 / span 6;padding-right:0}
   .lx-idea{grid-column:span 3}
+  .lx-dir[data-n="1"] .lx-dir-say{grid-row:1}
+  .lx-dir[data-n="1"] .lx-idea{grid-column:2 / span 4;grid-row:1}
+}
+/* телефон: название и мысль над знаками */
+@media (max-width:700px){
+  .lx-field{--ih:clamp(130px,22vw,220px)}
+  .lx-dir-say{grid-column:1 / -1;max-width:52ch}
+  .lx-idea{grid-column:span 3}
+}
+@media (min-width:561px) and (max-width:700px){
+  .lx-dir[data-n="1"] .lx-dir-say{grid-column:5 / -1;grid-row:1;align-self:center}
+  .lx-dir[data-n="1"] .lx-idea{grid-column:1 / span 4;grid-row:1}
 }
 @media (max-width:560px){
   .lx-field{--ih:clamp(130px,40vw,220px)}
   .lx-idea{grid-column:span 6}
-  /* одна идея в направлении (гироскоп) — по центру, а не в левой половине */
-  .lx-dir-say + .lx-idea:last-child{grid-column:1 / -1}
+  .lx-dir[data-n="1"] .lx-idea{grid-column:1 / -1}
 }
 /* крупный вид — на темной подложке просмотра, как у всех картинок сайта; предмет тянут рукой */
 .lx-zoom{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:clamp(16px,4vw,56px);background:rgba(14,15,18,.97);color:#F4F4F6;
@@ -130,8 +159,7 @@
 .lx-piece figcaption{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;font-size:16px;line-height:1.3;text-wrap:balance}
 .lx-piece figcaption span{opacity:.75}
 /* предмет лежит на странице: мягкая тень под ним (в темной версии ее не видно — и не нужно) */
-.lx-piece .lx-face,.lx-piece .lx-back{filter:drop-shadow(0 12px 12px rgba(0,0,0,.13))}
-:root[data-theme="dark"] .lx-piece .lx-face,:root[data-theme="dark"] .lx-piece .lx-back{filter:none}
+/* теней под предметами нет — как у идей выше (комментарий Даши 31.12: «лучше без тени, как и везде сверху») */
 .lx-piece .lx-metal{transition:transform .9s var(--lx-ease)}
 .lx-piece:hover .lx-metal{transform:translateY(-6px)}
 /* выбранная идея: тег — единственный контурный элемент */
@@ -159,7 +187,6 @@
 .lx-scene.on{visibility:visible;opacity:1;transition:opacity 1.2s var(--lx-ease) .15s}
 .lx-shelf{--h:clamp(200px,25vw,340px);display:flex;justify-content:center;align-items:flex-end;gap:clamp(16px,3.4vw,64px);width:100%}
 .lx-shelf .lx-piece{flex:0 1 calc(100% / var(--n));max-width:340px}
-.lx-shelf .lx-face,.lx-shelf .lx-back{filter:drop-shadow(0 22px 20px rgba(0,0,0,.15))}
 .lx-scene .lx-about{text-align:center}
 /* крупные планы на костюме */
 .lx-wears{margin-top:clamp(64px,8vw,120px);display:flex;flex-direction:column;gap:16px}
