@@ -83,7 +83,7 @@ document.addEventListener('pause', e => { if (e.target.tagName === 'VIDEO' && !e
 // живые главы кейса: стили начинают грузиться вместе со скриптом, а не после него, — у нового посетителя кейс
 // открывается на один запрос быстрее. Адрес тот же, что потом запросит сам модуль (?v= — номер часа), поэтому
 // его link берет файл из кеша. На локальном превью модули ставят ?v= по миллисекундам — там не подгружаем
-const CASE_CSS = ['audit', 'adhd', 'fleet', 'clip', 'armani', 'kav', 'cartoon', 'akbars', 'suit', 'ventures', 'vector', 'navi', 'anon', 'poll', 'office', 'vkplay', 'fix', 'kidz', 'ball', 'tele', 'isle', 'maket', 'stickers', 'egg', 'showreel', 'rosatom', 'sport', 'life', 'atomid', 'rosmedia', 'checkup', 'speaker', 'vosk', 'm100', 'booklet', 'rio', 'delivery'];
+const CASE_CSS = ['audit', 'adhd', 'fleet', 'clip', 'armani', 'kav', 'cartoon', 'akbars', 'suit', 'ventures', 'vector', 'navi', 'anon', 'poll', 'office', 'vkplay', 'fix', 'kidz', 'ball', 'tele', 'isle', 'maket', 'stickers', 'egg', 'showreel', 'showreel2', 'rosatom', 'sport', 'life', 'atomid', 'rosmedia', 'checkup', 'speaker', 'vosk', 'm100', 'booklet', 'rio', 'delivery'];
 // комментарии прямо на странице — только на локальном превью: ?comments включает (помнится во вкладке), ?comments=off выключает; см. comments.js
 (function(){
   if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
@@ -2912,6 +2912,9 @@ function renderCase(k, keepScroll){
   if (p.delivery) body += `<div class="yd-mount"></div>`;
   // flip — шоурил Bright Side: полоски громкости в цветах кадров, вторая половина переворачивается вместе с музыкой; рисует showreel.js
   if (p.flip) body += `<div class="sr sr-mount"></div>`;
+  // sides — шоурил: черновой монтаж идет на объемном блоке, он переворачивается вместе с музыкой,
+  // под ним дорожка из тонких линий — громкость в цветах кадров; рисует showreel2.js
+  if (p.sides) body += `<div class="s2-mount"></div>`;
   // rosatom — ребрендинг HR-экосистемы Росатома: зоопарк логотипов, ресерч под спойлером, три концепции с липким меню; рисует rosatom.js
   if (p.rosatom) body += `<div class="ra ra-mount"></div>`;
   // sport — спортивная форма VK: фото команд, палитра и градиенты, конструктор формы, графика достижений, иллюстрация, все формы лентой; рисует sport.js
@@ -3104,6 +3107,10 @@ function renderCase(k, keepScroll){
   if (sr) caseImport('showreel')
     .then(m => m.mountShowreel(sr, p, { T, pick, base: SCRIPT_BASE }))
     .catch(err => console.warn('кейс шоурила не загрузился', err));
+  const s2m = caseContent.querySelector('.s2-mount');
+  if (s2m) caseImport('showreel2')
+    .then(m => m.mountShowreel2(s2m, p, { T, pick, base: SCRIPT_BASE }))
+    .catch(err => console.warn('новый вид шоурила не загрузился', err));
   const ra = caseContent.querySelector('.ra-mount');
   if (ra) caseImport('rosatom')
     .then(m => m.mountRosatom(ra, p, { T, pick, openViewer, base: SCRIPT_BASE }))
