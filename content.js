@@ -1816,7 +1816,7 @@ var SITE = window.SITE = {   // var, а не const: так тексты не л�
             title: ['попробовать в браузере', 'попробовать в браузере'],
             btn:   ['открыть демо', 'открыть демо'],
             run:   ['запустить здесь', 'запустить прямо тут'],
-            link:  'https://rus-office.kupdaria26.workers.dev/',
+            link:  'https://rus-office.layero.app/',
           },
         },
       },
