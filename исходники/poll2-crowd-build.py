@@ -102,80 +102,159 @@ def arm_width(p):
     w = rows.sum(1)
     return float(np.median(w[w > 0])) if (w > 0).any() else float(a.shape[1])
 
-def resize(p, k):
+# ---------- вырезка ----------
+# Все считается вдвое крупнее итогового спрайта (UP) и ужимается в самом конце: края выходят гладкими.
+# История: в первой сборке экран вставлялся по жесткой маске зеленого — по краю экрана шла рваная черно-зеленая кайма,
+# у рук оставался светлый ободок прежнего фона, у белых рубашек край был выкушен («плохая обтравка», комментарий Даши 02.01).
+UP = 2
+
+def scaled(p, k):
+    """Картинка в k раз: цвет умножен на прозрачность, иначе по краю проступает цвет фона."""
     h, w = p.shape[:2]
-    # цвет умножаем на прозрачность: иначе по краю при уменьшении проступает цвет фона
     f = p.astype(np.float32) / 255
     f[..., :3] *= f[..., 3:]
-    f = cv2.resize(f, (max(1, round(w * k)), max(1, round(h * k))), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
-    al = np.clip(f[..., 3:], 1e-4, 1)
-    f[..., :3] = np.clip(f[..., :3] / al, 0, 1)
-    return np.clip(f * 255 + .5, 0, 255).astype(np.uint8)
+    f = np.clip(cv2.resize(f, (max(1, round(w * k)), max(1, round(h * k))), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC), 0, 1)
+    f[..., :3] = np.clip(f[..., :3] / np.clip(f[..., 3:], 1e-3, 1), 0, 1)
+    return f
+
+def hsv(rgb):
+    hi, lo = rgb.max(-1), rgb.min(-1)
+    return (hi - lo) / np.maximum(hi, 1e-3), hi        # насыщенность и яркость
+
+def sleeve_top(rgb, solid):
+    """Строка, с которой начинается белый рукав: почти все точки светлые и бесцветные."""
+    sat, val = hsv(rgb)
+    pale = (sat < .1) & (val > .72) & solid
+    share = pale.sum(1) / np.maximum(solid.sum(1), 1)
+    rows = np.where(ndi.uniform_filter1d(share, 9) > .8)[0]
+    return int(rows[0]) if len(rows) else None
+
+def smooth_sleeve(rgb, solid, u):
+    """Белая рубашка на белом листе: вырезка выкусила край. Берем внешний контур рукава и выравниваем его по высоте."""
+    top = sleeve_top(rgb, solid)
+    if top is None: return solid
+    h, w = solid.shape
+    ys = np.arange(top, h)
+    L = np.array([np.argmax(solid[y]) if solid[y].any() else w for y in ys], float)
+    R = np.array([w - 1 - np.argmax(solid[y][::-1]) if solid[y].any() else 0 for y in ys], float)
+    n = int(round(26 * u)) | 1
+    L = ndi.maximum_filter1d(ndi.minimum_filter1d(L, n, mode='nearest'), n, mode='nearest')     # закрыть выемки
+    R = ndi.minimum_filter1d(ndi.maximum_filter1d(R, n, mode='nearest'), n, mode='nearest')
+    L, R = (ndi.gaussian_filter1d(v, 3.2 * u, mode='nearest') for v in (L, R))
+    out = solid.copy()
+    xs = np.arange(w)
+    for y, l, r in zip(ys, L, R): out[y] = (xs >= l) & (xs <= r)
+    return out
+
+def edge(f, u, keep=None):
+    """Гладкий край без каймы: контур по сглаженному расстоянию, внутрь на долю пикселя; цвет каемки берется изнутри фигуры.
+    keep — где цвет не трогать (телефон: его тонкая рамка и есть край)."""
+    solid = f[..., 3] > .5
+    # крошечные дырки внутри фигуры закрываем, просветы между пальцами остаются просветами
+    lab, n = ndi.label(~solid)
+    if n: small = np.isin(lab, 1 + np.where(ndi.sum(~solid, lab, range(1, n + 1)) < 9 * u * u)[0]); solid |= small
+    solid = ndi.binary_opening(solid, iterations=max(1, round(u * .6)))
+    white = sleeve_top(f[..., :3], solid) is not None
+    shape = smooth_sleeve(f[..., :3], solid, u) if white else solid
+    src = ndi.distance_transform_edt(solid) >= 2.6 * u                      # здесь цвет точно свой
+    if keep is not None: src |= keep & (f[..., 3] > .95)
+    idx = ndi.distance_transform_edt(~src, return_distances=False, return_indices=True)
+    inner = f[..., :3][idx[0], idx[1]]
+    inner = np.dstack([cv2.GaussianBlur(inner[..., c], (0, 0), .8 * u) for c in range(3)])
+    w = np.clip((ndi.distance_transform_edt(solid) / u - 1.2) / 1.6, 0, 1)[..., None]
+    if keep is not None: w = np.where(keep[..., None] & (f[..., 3:] > .6), 1, w)
+    rgb = f[..., :3] * w + inner * (1 - w)
+    sd = ndi.distance_transform_edt(shape) - ndi.distance_transform_edt(~shape)
+    sd = cv2.GaussianBlur(sd.astype(np.float32), (0, 0), 1.3 * u)
+    alpha = np.clip(sd / UP - .7 * u / UP + .5, 0, 1)
+    return np.dstack([rgb, alpha]).astype(np.float32)
+
+def finish(f):
+    h, w = f.shape[:2]
+    return (scaled(np.clip(f * 255 + .5, 0, 255).astype(np.uint8), 1 / UP) * 255 + .5).astype(np.uint8)
+
+def key(p):
+    """Сколько зеленого экрана в каждой точке: 1 — экран, 0 — рамка или палец, между ними — сглаженный край."""
+    r, g, b = (p[..., i].astype(np.float32) / 255 for i in range(3))
+    k = np.clip((g - np.maximum(r, b)) / .96, 0, 1) * (p[..., 3] > 30)
+    lab, n = ndi.label(k > .5)
+    if not n: return None
+    big = lab == 1 + int(np.argmax(ndi.sum(k > .5, lab, range(1, n + 1))))
+    if big.sum() < 400: return None
+    return np.where(ndi.binary_dilation(big, iterations=4), k, 0)
+
+def line(t, v):
+    """Прямая v = a t + b; пальцы поверх экрана и скругления отбрасываются."""
+    ok = np.ones(len(t), bool)
+    for _ in range(8):
+        a, b = np.polyfit(t[ok], v[ok], 1)
+        d = np.abs(v - (a * t + b)); ok = d <= max(.6, np.median(d[ok]) * 2.5)
+    return a, b
+
+def quad(k):
+    """Четыре угла экрана: пересечения его ребер (верхний левый, верхний правый, нижний правый, нижний левый)."""
+    m = k > .5
+    ys, xs = np.where(m); y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+    Y = np.arange(int(y0 + (y1 - y0) * .1), int(y1 - (y1 - y0) * .1)); X = np.arange(int(x0 + (x1 - x0) * .22), int(x1 - (x1 - x0) * .22))
+    w, h = m.shape[1], m.shape[0]
+    le = line(Y, np.array([np.argmax(m[y]) for y in Y], float)); ri = line(Y, np.array([w - np.argmax(m[y][::-1]) for y in Y], float))
+    to = line(X, np.array([np.argmax(m[:, x]) for x in X], float)); bo = line(X, np.array([h - np.argmax(m[::-1, x]) for x in X], float))
+    def cross(v, g):                       # x = a y + b и y = c x + d
+        (a, b), (c, d) = v, g
+        y = (c * b + d) / (1 - a * c); return [a * y + b, y]
+    return np.float32([cross(le, to), cross(ri, to), cross(ri, bo), cross(le, bo)])
+
+def put(f, k, box, page):
+    """Страница участника вместо зеленого: зеленая доля точки вычитается, на ее место встает ровно такая же доля страницы.
+    Палец поверх экрана и сглаженный край рамки остаются как на фотографии."""
+    h, w = f.shape[:2]
+    sw, sh = np.linalg.norm(box[1] - box[0]), np.linalg.norm(box[3] - box[0])
+    crop = page[:min(page.shape[0], int(round(sh / sw * page.shape[1])))]
+    small = cv2.resize(crop, (max(1, int(round(sw * 2))), max(1, int(round(sh * 2)))), interpolation=cv2.INTER_AREA)
+    M = cv2.getPerspectiveTransform(np.float32([[0, 0], [small.shape[1], 0], [small.shape[1], small.shape[0]], [0, small.shape[0]]]), box)
+    page_w = cv2.warpPerspective(small, M, (w, h), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE).astype(np.float32) / 255
+    rgb = f[..., :3].copy()
+    near = ndi.binary_dilation(k > .03, iterations=8 * UP)
+    g = np.clip(rgb[..., 1] - k, 0, 1)
+    r, b = rgb[..., 0], rgb[..., 2]
+    rgb[..., 1] = np.where(near, np.minimum(g, np.minimum(r, b) + np.abs(r - b) * .45), rgb[..., 1])     # зеленый отсвет на рамке и пальцах
+    rgb *= (1 - np.clip((k - .7) / .25, 0, 1))[..., None]          # посреди экрана от зеленого не остается ничего: страница своего цвета, без сиреневого налета
+    rgb = np.clip(rgb + page_w * k[..., None], 0, 1)
+    return np.dstack([rgb, f[..., 3]])
 
 def norm(sheet, phones=False):
-    ps = pieces(sheet)
+    ps = [np.pad(p, ((8, 0), (8, 8), (0, 0))) for p in pieces(sheet)]
     if not ps: return []
     k = ARM / float(np.median([arm_width(p) for p in ps]))
+    keys = [key(p) if phones else None for p in ps]
     if phones:
         # телефоны меряем по экрану, а не по рукаву: рукава бывают толстые и тонкие, а экран у всех примерно один
-        ws = [float(np.linalg.norm(b[1] - b[0])) for b in (screen(p) for p in ps) if b is not None for b in [b[0]]]
-        if ws: k = ARM * SCREEN / float(np.median(ws))
-    out = []
-    for p in ps:
-        p = resize(p, k)[:MAXH]
-        a = p[..., 3] > 40
+        qs = [quad(x) for x in keys if x is not None]
+        k = ARM * SCREEN / float(np.median([np.linalg.norm(q[1] - q[0]) for q in qs]))
+    out, u = [], k * UP
+    for p, kk in zip(ps, keys):
+        f = scaled(p, u); item = {}
+        if kk is not None:
+            kk = np.clip(cv2.resize(kk.astype(np.float32), (f.shape[1], f.shape[0]), interpolation=cv2.INTER_CUBIC), 0, 1)
+            item.update(key=kk, box=quad(kk))
+        f = f[:MAXH * UP]
+        if kk is not None:
+            kk = item['key'] = kk[:MAXH * UP]
+            # телефон целиком (экран с рамкой) — его край и цвет не трогаем
+            keep = ndi.binary_dilation(cv2.fillConvexPoly(np.zeros(kk.shape, np.uint8), item['box'].astype(np.int32), 1) > 0, iterations=int(round(7 * u)))
+            f = edge(f, u, keep)
+        else: f = edge(f, u)
+        a = f[..., 3] > .2
         xs = np.where(a[int(a.shape[0] * .94):].any(0))[0]
-        px = float((xs.min() + xs.max()) / 2) if len(xs) else p.shape[1] / 2
-        low = p[int(p.shape[0] * .86):]
-        col = np.median(low[low[..., 3] > 200][:, :3], axis=0) if (low[..., 3] > 200).any() else np.zeros(3)
-        out.append({'img': p, 'px': round(px, 1), 'c': [int(v) for v in col]})   # c — цвет рукава
+        low = f[int(f.shape[0] * .86):]
+        col = np.median(low[low[..., 3] > .8][:, :3], axis=0) * 255 if (low[..., 3] > .8).any() else np.zeros(3)
+        item.update(img=f, px=round(float((xs.min() + xs.max()) / 2) / UP if len(xs) else f.shape[1] / 2 / UP, 1), c=[int(v) for v in col])   # c — цвет рукава
+        out.append(item)
     return out
 
 def green(p):
     r, g, b, a = [p[..., i].astype(np.int32) for i in range(4)]
     return (a > 60) & (g > 120) & (g > r * 1.45) & (g > b * 1.45)
-
-def order(pts):
-    """Четыре угла: верхний левый, верхний правый, нижний правый, нижний левый."""
-    pts = pts[np.argsort(pts[:, 1])]
-    top, bot = pts[:2][np.argsort(pts[:2, 0])], pts[2:][np.argsort(pts[2:, 0])]
-    return np.float32([top[0], top[1], bot[1], bot[0]])
-
-def screen(p):
-    """Экран телефона: углы зеленой области и ее мягкая маска."""
-    m = green(p)
-    lab, n = ndi.label(m)
-    if not n: return None
-    k = 1 + int(np.argmax(ndi.sum(m, lab, range(1, n + 1))))
-    core = ndi.binary_fill_holes(lab == k)
-    cnt, _ = cv2.findContours(core.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    box = order(cv2.boxPoints(cv2.minAreaRect(max(cnt, key=cv2.contourArea))))
-    # зеленое по краю экрана (кайма) закрываем тоже: область чуть шире, но только там, где пиксель зеленоватый
-    r, g, b = [p[..., i].astype(np.int32) for i in range(3)]
-    loose = (g > 90) & (g > r * 1.15) & (g > b * 1.15) & ndi.binary_dilation(lab == k, iterations=4)
-    mask = cv2.GaussianBlur(((lab == k) | loose).astype(np.float32), (0, 0), .8)
-    return box, mask
-
-def put(p, box, mask, page):
-    """Страница участника на экране телефона: палец, который лежит поверх экрана, остается на месте."""
-    h, w = p.shape[:2]
-    sw, sh = np.linalg.norm(box[1] - box[0]), np.linalg.norm(box[3] - box[0])
-    ph, pw = page.shape[:2]
-    # страница заполняет экран целиком, лишнее срезается снизу
-    k = sw / pw
-    crop = page[:min(ph, int(round(sh / k)))]
-    small = cv2.resize(crop, (max(1, int(round(sw * 2))), max(1, int(round(crop.shape[0] * k * 2)))), interpolation=cv2.INTER_AREA)
-    M = cv2.getPerspectiveTransform(np.float32([[0, 0], [small.shape[1], 0], [small.shape[1], small.shape[0]], [0, small.shape[0]]]), box)
-    warped = cv2.warpPerspective(small, M, (w, h), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
-    out = p.copy().astype(np.float32)
-    a = mask[..., None]
-    out[..., :3] = out[..., :3] * (1 - a) + warped[..., :3].astype(np.float32) * a
-    # зеленый отсвет экрана на рамке телефона и на пальцах рядом: зеленый канал прижимаем к остальным
-    ring = ndi.binary_dilation(mask > .05, iterations=7) & (mask < .6)
-    r, g, b = out[..., 0], out[..., 1], out[..., 2]
-    top = np.maximum(r, b)
-    out[..., 1] = np.where(ring & (g > top * 1.04), top + (g - top) * .08, g)
-    return np.clip(out + .5, 0, 255).astype(np.uint8)
 
 SMALL = .7        # легкие копии для телефона и планшета (hands-s.webp и так далее): там руки на странице мельче
 
@@ -189,6 +268,17 @@ def shrink(img, size=None):
     alpha = pre[..., 3:4]
     rgb = np.where(alpha > .5, pre[..., :3] / np.maximum(alpha, 1e-3) * 255, 0)
     return np.clip(np.dstack([rgb, alpha]) + .5, 0, 255).astype(np.uint8)
+
+def air(page):
+    """Воздух на странице участника: сверху — место под строку состояния телефона (марка не упирается в скругленный угол),
+    между вопросом и вариантами — отступ, как в самой рамке (см. AIR в poll2-build.mjs). Лишнее убирается из пустой середины."""
+    h, w = page.shape[:2]
+    bg = page[h * 2 // 3, 4]
+    row = lambda n: np.broadcast_to(bg, (n, w, 3)).astype(page.dtype)
+    side = page[:, int(w * .5)]                                   # посередине страницы: фон, потом белая карточка
+    card = next(y for y in range(int(h * .1), h) if (side[y:y + 6] > 252).all())
+    top, gap, cut = int(h * .034), int(h * .017), int(h * .62)
+    return np.concatenate([row(top), page[:card - 2], row(gap), page[card - 2:cut], page[cut + top + gap:]])
 
 def atlas(items, name, q=86):
     W = sum(i.shape[1] for i in items) + GAP * (len(items) - 1)
@@ -216,17 +306,19 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     pg = np.array(Image.open(PAGE).convert('RGB'))
     hh, hw = pg.shape[0] // 2, pg.shape[1] // 2
-    pages = [pg[(i // 2) * hh:(i // 2 + 1) * hh, (i % 2) * hw:(i % 2 + 1) * hw] for i in range(4)]   # вопрос и три выбранных ответа
+    pages = [air(pg[(i // 2) * hh:(i // 2 + 1) * hh, (i % 2) * hw:(i % 2 + 1) * hw]) for i in range(4)]   # вопрос и три выбранных ответа
+    for s in hands: s['img'] = finish(s['img'])
     bases, crops, meta_p = [], [], []
     for n, s in enumerate(phones):
-        sc = screen(s['img'])
-        if sc is None:
+        if 'key' not in s:
             print(f'телефон {n + 1}: зеленый экран не найден — пропущен'); continue
-        box, mask = sc
-        bases.append(put(s['img'], box, mask, pages[0]))
-        x0, y0 = np.floor(box.min(0)).astype(int) - 3; x1, y1 = np.ceil(box.max(0)).astype(int) + 3
-        x0, y0 = max(0, x0), max(0, y0)
-        crops.append([put(s['img'], box, mask, pages[k])[y0:y1, x0:x1] for k in (1, 2, 3)])
+        f, k, box = s['img'], s['key'], s['box']
+        bases.append(finish(put(f, k, box, pages[0])))
+        q = box / UP
+        x0, y0 = np.maximum(0, np.floor(q.min(0)).astype(int) - 2); x1, y1 = np.ceil(q.max(0)).astype(int) + 2
+        # накладка с выбранным ответом — только сам экран: края телефона в ней нет, он не становится толще
+        scr = np.clip(k * 1.6, 0, 1)
+        crops.append([finish(np.dstack([(g := put(f, k, box, pages[i]))[..., :3], g[..., 3] * scr]))[y0:y1, x0:x1] for i in (1, 2, 3)])
         meta_p.append({'px': s['px'], 'c': s['c'], 'scr': {'x': int(x0), 'y': int(y0), 'w': int(x1 - x0), 'h': int(y1 - y0)}})
     a_h, r_h = atlas([s['img'] for s in hands], 'hands.webp')
     a_p, r_p = atlas(bases, 'phones.webp')

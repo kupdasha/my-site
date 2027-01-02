@@ -4,6 +4,57 @@
 <meta charset="utf-8">
 <!--BASE-->
 <script>
+(() => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const cls = e => (e.getAttribute('class') || '').split(/\s+/).filter(c => c && c !== 'fresh' && c !== 'landed')[0] || '';
+  const same = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.nodeName === b.nodeName && a.id === b.id && cls(a) === cls(b)));
+  // у переставляемых строк есть имя: слово облака, вариант рейтинга, вопрос зала
+  const key = e => {
+    const p = e.parentElement; if (!p) return null;
+    if (p.classList.contains('cloud')) return e.textContent;
+    if (p.classList.contains('bars') && !e.hasAttribute('data-bar')) { const t = e.querySelector('.row span'); return t ? t.textContent.replace(/^\d+\. /, '') : null; }
+    if (p.classList.contains('qa-screen')) { const t = e.querySelector('div'); return t ? t.textContent.trim() : null; }
+    return null;
+  };
+  const attrs = (a, b) => {
+    for (const n of [...a.attributes]) if (!b.hasAttribute(n.name)) a.removeAttribute(n.name);
+    for (const n of [...b.attributes]) if (a.getAttribute(n.name) !== n.value) a.setAttribute(n.name, n.value);
+  };
+  const sync = (a, b) => {
+    const first = b.firstElementChild;
+    if (first && key(first) !== null && a.firstElementChild && key(a.firstElementChild) !== null) {
+      const have = new Map([...a.children].map(e => [key(e), e])), cloud = a.classList.contains('cloud');
+      [...b.children].forEach((n, i) => {
+        const k = key(n); let e = have.get(k);
+        if (e) { have.delete(k); attrs(e, n); sync(e, n); } else { e = n.cloneNode(true); a.append(e); }
+        if (!cloud) e.style.order = i;          // строки меняются местами без перестановки в разметке; слова облака остаются там, где появились
+      });
+      have.forEach(e => e.remove());
+      return;
+    }
+    const A = [...a.childNodes], B = [...b.childNodes];
+    B.forEach((n, i) => {
+      const o = A[i];
+      if (!o) a.append(n.cloneNode(true));
+      else if (!same(o, n)) o.replaceWith(n.cloneNode(true));
+      else if (o.nodeType === 1) { attrs(o, n); sync(o, n); }
+      else if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue;
+    });
+    A.slice(B.length).forEach(n => n.remove());
+  };
+  const MOVE = '.dot,.cloud > span,.qa-screen > .q,.bars > .res-bar:not([data-bar])', moving = new WeakMap();
+  window.__morph = (box, html) => {
+    const next = document.createElement('div'); next.innerHTML = html;
+    const was = calm.matches ? [] : [...box.querySelectorAll(MOVE)].map(e => [e, e.getBoundingClientRect()]);
+    sync(box, next);
+    was.forEach(([e]) => { const m = moving.get(e); if (m) m.cancel(); });
+    was.map(([e, r]) => { if (!e.isConnected) return null; const n = e.getBoundingClientRect(); return [e, r.left - n.left, r.top - n.top]; }).forEach(m => {
+      if (!m || Math.abs(m[1]) + Math.abs(m[2]) < 1) return;
+      moving.set(m[0], m[0].animate([{ translate: m[1] + 'px ' + m[2] + 'px' }, { translate: '0 0' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' }));
+    });
+  };
+})();
+</script><script>
 /* прослойка кейса: вместо сервера встреч — страница kupdasha.ru (poll2.js) */
 (() => {
   const fe = window.frameElement;
@@ -24,7 +75,11 @@
   window.EventSource = class {
     constructor(url) { this.url = String(url); this.l = {}; this.readyState = 1; host && host.stream(fe, this); }
     addEventListener(t, fn) { (this.l[t] = this.l[t] || []).push(fn); }
-    emit(state) { const e = { data: JSON.stringify(state) }; (this.l.state || []).forEach(fn => { try { fn(e); } catch (err) { console.error(err); } }); }
+    emit(state) { const e = { data: JSON.stringify(state) }; (this.l.state || []).forEach(fn => { try { fn(e); } catch (err) { console.error(err); } });
+      // новый слайд на экране зала проявляется, а не перескакивает
+      if (cfg.kind === 'screen' && this.cur !== undefined && this.cur !== state.current && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        document.querySelectorAll('.screen h2,.screen .content').forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }));
+      this.cur = state.current; }
     close() { this.readyState = 2; host && host.unstream(fe, this); }
   };
   window.fetch = async (url, opt) => {
@@ -1039,7 +1094,15 @@ a.jc-link:hover{color:var(--accent);text-decoration:underline}
 <style>html.p2n #joinbox{display:none!important}
 html.p2n .screen:not(.pdf-full){padding:28px 28px 18px}
 html.p2n .screen.has-corner h2,html.p2n .screen.has-corner .content{padding-right:0}
-html.p2n .cloud{zoom:.6}</style>
+html.p2n .cloud{zoom:.6}
+@keyframes p2Pop{from{opacity:0;scale:.3}60%{opacity:1;scale:1.14}to{scale:1}}
+.dot,.dot.fresh,.grid-cells i,.grid-cells i.fresh,.scatter .pt{animation:p2Pop .42s var(--ease-out)}
+.res-bar.landed .track,.res-bar.landed .pct,.pie-legend .landed,.metric b.tick{animation:none}
+.screen .viz-dots{align-items:stretch;padding-bottom:11vh}
+.screen .dot{width:clamp(18px,2.7vw,42px)}
+.lobby-url b{white-space:nowrap}
+.bars{display:flex;flex-direction:column}.bars > *{flex:none}
+body.screen-mode{transition:background-color .45s,color .45s}</style>
 <style id="p2-no-console">#app{display:none!important}</style>
 <style>html,body{overflow:hidden}</style>
 <script>//---------------------------------------------------------------------
@@ -4941,12 +5004,12 @@ function paintTop() {
     $('#start').onclick = startSession;
     return;
   }
-  info.innerHTML = `
+  window.__morph(info, `
     <span class="pill live" title="Зал может подключаться по QR или коду">● встреча идет</span>
     <span class="pill" title="Диктуйте его тем, у кого не сканируется QR">код для входа: <b style="color:#12121a;margin-left:2px">${code}</b></span>
     <span class="pill" title="Столько участников сейчас держат страницу открытой">телефонов на связи: ${state ? state.participants : 0}</span>
     <button class="btn ghost sm" id="openscreen"
-      title="Откроется второе окно — его выводите на проектор; это окно останется у вас">Открыть экран зала</button>`;
+      title="Откроется второе окно — его выводите на проектор; это окно останется у вас">Открыть экран зала</button>`);
   $('#openscreen').onclick = () => window.open('/#screen', 'otklik-screen', 'width=1280,height=760');
 }
 
@@ -5247,7 +5310,7 @@ function paintScreen() {
     $('#joinbox').classList.add('hidden');
     document.querySelector('.screen')?.classList.remove('has-corner');
     const wifi = state.settings.wifi;
-    c.innerHTML = `<div class="lobby">
+    window.__morph(c, `<div class="lobby">
         ${wifi && wifi.ssid ? `<div class="lobby-qr"><div class="lobby-step">1. Сеть «${esc(wifi.ssid)}»</div>
           ${qrImg(wifiPayload(wifi.ssid, wifi.pass), 7)}</div>` : ''}
         <div class="lobby-qr">${wifi && wifi.ssid ? '<div class="lobby-step">2. Опрос</div>' : ''}
@@ -5260,7 +5323,7 @@ function paintScreen() {
           <div class="lobby-slogan">${SLOGANS.alone}</div>
         </div>
       </div>
-`;
+`);
     return;
   }
 
@@ -5312,11 +5375,11 @@ function paintScreen() {
     const reason = state.forceHidden ? 'Ведущий пока не показывает результаты. Отвечать можно.'
       : state.answered === 0 ? 'Отвечайте — результаты появятся здесь'
       : `Покажем результаты, когда ответят ${state.settings.hideUntil} человек`;
-    c.innerHTML = `<div class="waiting">
+    window.__morph(c, `<div class="waiting">
       <div class="count">${state.answered}</div>
       <div>${state.answered ? 'ответили' : 'ждем первые ответы'}</div>
       <div class="dots"><span></span><span></span><span></span></div>
-      <div style="font-size:15px">${reason}</div></div>`;
+      <div style="font-size:15px">${reason}</div></div>`);
     return;
   }
   // Страховка на экране зала: если отрисовка результатов все же на чем-то
@@ -5351,7 +5414,7 @@ function paintScreen() {
         return;
       }
     }
-    c.innerHTML = html;
+    if (c.dataset.sig === sig) window.__morph(c, html); else c.innerHTML = html;
     c.dataset.sig = sig;
   } catch (err) {
     c.innerHTML = '<div class="waiting"><div>Ответы не удалось показать — переключите слайд и обратно</div></div>';

@@ -37,7 +37,7 @@ const onScreen = (el, cb, threshold = .3) => new IntersectionObserver(([e]) => c
    ВСТРЕЧА: то, что в программе делает сервер
    ================================================================ */
 class Meeting {
-  constructor({ deck, theme, code = '735104', host = 'vsluh.kupdaria26.workers.dev', join = 'https://vsluh.kupdaria26.workers.dev/', settings, pdf } = {}) {
+  constructor({ deck, theme, code = '735104', host = 'vsluh-online.layero.app', join = 'https://vsluh-online.layero.app/', settings, pdf } = {}) {
     Object.assign(this, { deck, code, host, join, pdf });
     this.theme = theme || { bg: 'midnight', font: 'golos' };
     this.current = 0; this.online = 0; this.frozen = false; this.forceHidden = false;
@@ -137,9 +137,11 @@ const GEN = {
   grid2x2: s => Object.fromEntries(s.items.map((_, i) => [i, { x: clamp(s.sim.at[i][0] + (Math.random() - .5) * .3, .04, .96), y: clamp(s.sim.at[i][1] + (Math.random() - .5) * .3, .04, .96) }])),
 };
 // зал отвечает на слайд: n ответов с паузами; возвращает «стоп»
-function crowd(m, slide, { n = 30, gap = [140, 420], onVote } = {}){
+// seed — сколько ответов уже есть в миг, когда слайд открылся: без них между слайдами мелькал пустой экран «0, ждем первые ответы»
+function crowd(m, slide, { n = 30, gap = [140, 420], seed = 0, onVote } = {}){
   let on = true, k = 0;
   const gen = GEN[slide.kind];
+  while (gen && k < seed) { m.answer(slide.id, 'c' + (++m.n), gen(slide, k)); k++; }
   (async () => {
     while (on && k < n && gen) {
       await wait(gap[0] + rnd(gap[1] - gap[0]));
@@ -274,13 +276,32 @@ async function tap(f, sel, { pause = 520 } = {}){
   let fin = f.box.querySelector('.p2-finger');
   if (!fin) { fin = document.createElement('i'); fin.className = 'p2-finger' + (f.kind === 'console' ? ' p2-arrow' : ''); f.box.append(fin); }
   const r = t.getBoundingClientRect();
-  fin.style.transform = `translate(${((r.left - (f.vx || 0) + Math.min(r.width * (f.kind === 'console' ? .62 : .5), 150)) * f.k).toFixed(1)}px,${((r.top - (f.vy || 0) + r.height * (f.kind === 'console' ? .6 : .5)) * f.k).toFixed(1)}px)`;
+  const x = (r.left - (f.vx || 0) + Math.min(r.width * (f.kind === 'console' ? .62 : .5), 150)) * f.k, y = (r.top - (f.vy || 0) + r.height * (f.kind === 'console' ? .6 : .5)) * f.k;
+  const at = (dx, dy) => { fin.style.transform = `translate(${(x + dx).toFixed(1)}px,${(y + dy).toFixed(1)}px)`; };
+  // подсказка проявляется рядом с целью и подъезжает к ней: иначе она летела через весь экран из верхнего левого угла
+  if (!fin.classList.contains('on')) { fin.style.transition = 'none'; at(34, 64); void fin.offsetWidth; fin.style.transition = ''; }
+  at(0, 0);
   fin.classList.add('on');
   await wait(pause);
   fin.classList.add('tap'); await wait(170); fin.classList.remove('tap');
   const now = f.$(sel);
   if (now) now.click();
   return !!now;
+}
+/* Сценарий с подсказкой играет один раз и остается на итоге: по кругу он выглядел заевшим — «бесконечно повторяет одно и то же
+   нажатие» (комментарий Даши 02.01). Ушли от блока и вернулись — играет заново. play получает live() — идет ли еще этот показ. */
+function oncePerVisit(el, play, leave, threshold = .3){
+  let vis = false, run = 0, busy = false, done = false, off = 0;
+  const go = () => {
+    if (busy || done || !vis) return;
+    const id = run, live = () => id === run && el.isConnected;
+    busy = true;
+    play(live).catch(err => console.warn('сценарий остановился', err)).then(() => { busy = false; if (live()) done = true; else go(); });
+  };
+  onScreen(el, v => {
+    vis = v; clearTimeout(off);
+    if (v) go(); else off = setTimeout(() => { run++; done = false; leave(); }, 1200);   // мелькнул край экрана — показ не сбрасывается
+  }, threshold);
 }
 const lift = f => { const fin = f.box.querySelector('.p2-finger'); if (fin) fin.classList.remove('on'); };
 
@@ -332,48 +353,49 @@ function liveJoin(sec, c){
   cam.innerHTML = '<div class="p2-cam-qr"></div><i class="p2-cam-c"></i><i class="p2-cam-l"></i>';
   tin.append(cam);
   const stage = sec.querySelector('.p2-stage');
-  let on = false, busy = false, stopCrowd = null;
+  let stopCrowd = null;
   const S = v => { stage.dataset.s = v; };
   const q = m.deck[1];
-  const loop = async () => {
-    if (busy) return; busy = true;
+  const play = async live => {
     await Promise.all([scr.loaded, ph.loaded]);
-    while (on) {
-      // вход: на экране слайд с QR, телефон смотрит на него камерой
-      if (stopCrowd) stopCrowd();
-      m.clear(q.id); m.online = 0; m.goto(0); S(0); lift(ph);
-      await wait(700); if (!on) break;
-      const qr = scr.$('.lobby-qr img');
-      if (qr && !cam.querySelector('img')) { const i = new Image(); i.src = qr.src; i.alt = ''; cam.querySelector('.p2-cam-qr').append(i); }
-      S(1); await wait(1900); if (!on) break;
-      // камера поймала код: на телефоне — настоящая страница участника, зал заходит следом
-      S(2); m.online = 1; m.emit();
-      for (let k = 0; k < 9 && on; k++) { await wait(150); m.online += 1 + rnd(4); m.emit(); }
-      await wait(900); if (!on) break;
-      // ведущий открыл вопрос: на телефоне те же варианты, что на экране
-      m.goto(1);
-      const t0 = performance.now();
-      await wait(1700);
-      // посетитель может ответить сам; если не трогает — отвечает палец-подсказка
-      const mine = () => m.responses[q.id] && m.responses[q.id][ph.pid] !== undefined;
-      if (on && !mine() && ph.touched < t0) {
-        await tap(ph, '.opt[data-choice="0"]');
-        await wait(420);
-        if (on && !mine()) await tap(ph, '#send');
-        lift(ph);
-      } else {
-        // дал ответить самому: ждем, но не вечно
-        for (let k = 0; k < 40 && on && !mine(); k++) await wait(250);
-      }
-      if (!on) break;
-      stopCrowd = crowd(m, q, { n: 34, gap: [90, 300] });
-      await wait(7200);
-      while (on && held()) await wait(400);
+    if (!live()) return;
+    // вход: на экране слайд с QR, телефон смотрит на него камерой
+    if (stopCrowd) stopCrowd();
+    m.clear(q.id); m.online = 0; m.goto(0); S(0); lift(ph);
+    await wait(700); if (!live()) return;
+    const qr = scr.$('.lobby-qr img');
+    if (qr && !cam.querySelector('img')) { const i = new Image(); i.src = qr.src; i.alt = ''; cam.querySelector('.p2-cam-qr').append(i); }
+    S(1); await wait(1900); if (!live()) return;
+    // камера поймала код: на телефоне — настоящая страница участника, зал заходит следом
+    S(2); m.online = 1; m.emit();
+    for (let k = 0; k < 9 && live(); k++) { await wait(150); m.online += 1 + rnd(4); m.emit(); }
+    m.online = Math.max(m.online, 35);          // голосов ниже — 34 и один посетителя: людей на связи не меньше
+    await wait(1100); if (!live()) return;
+    // ведущий открыл вопрос: на телефоне те же варианты, что на экране
+    m.goto(1);
+    const t0 = performance.now();
+    await wait(1700); if (!live()) return;
+    // посетитель может ответить сам; если не трогает — отвечает палец-подсказка
+    const mine = () => m.responses[q.id] && m.responses[q.id][ph.pid] !== undefined;
+    if (!mine() && ph.touched < t0) {
+      await tap(ph, '.opt[data-choice="0"]');
+      await wait(700);
+      if (live() && !mine()) await tap(ph, '#send');
+      await wait(260);
+      lift(ph);
+    } else {
+      // дал ответить самому: ждем, но не вечно
+      for (let k = 0; k < 40 && live() && !mine(); k++) await wait(250);
     }
-    busy = false;
+    if (!live()) return;
+    // следом отвечает зал; сцена остается на итоге
+    await wait(500);
+    // на небольшом телефоне итоги зала не помещаются под ответом: страница участника сама плавно листается к ним
+    { const e = ph.doc().scrollingElement; if (e.scrollHeight > e.clientHeight + 120) e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }); }
+    stopCrowd = crowd(m, q, { n: 34, gap: [120, 320] });
   };
   if (still()) { Promise.all([scr.loaded, ph.loaded]).then(() => { S(2); m.goto(1); crowd(m, q, { n: 24, gap: [10, 30] }); }); return; }
-  onScreen(stage, v => { on = v; if (on) loop(); else if (stopCrowd) stopCrowd(); }, .3);
+  oncePerVisit(stage, play, () => { if (stopCrowd) stopCrowd(); });
 }
 
 /* ================================================================
@@ -411,13 +433,13 @@ function liveKinds(sec, c){
     if (s.kind === 'mc') { s.viz = VIZ[viz = 0]; }
     m.goto(i);
     if (!on) return;
-    stop = s.kind === 'qa' ? crowdQA(m, s) : crowd(m, s, { n: s.kind === 'open' ? 12 : 44, gap: s.kind === 'open' ? [300, 620] : [90, 280] });
+    stop = s.kind === 'qa' ? crowdQA(m, s) : crowd(m, s, s.kind === 'open' ? { n: 12, seed: 2, gap: [340, 620] } : { n: 40, seed: 5, gap: s.kind === 'mc' ? [60, 130] : [90, 200] });
     // у опроса четыре вида одного и того же: столбики, шарики, круговая, сетка — меняются сами
-    if (s.kind === 'mc') vizTimer = setInterval(() => { if (held()) return; s.viz = VIZ[viz = (viz + 1) % VIZ.length]; m.emit(); }, 1900);
+    if (s.kind === 'mc') vizTimer = setInterval(() => { if (held() || (viz === VIZ.length - 1 && !touched)) return; s.viz = VIZ[viz = (viz + 1) % VIZ.length]; m.emit(); }, 2700);
     if (s.kind === 'quiz') setTimeout(() => { if (cur === i && on) { m.answerShown[s.id] = true; m.emit(); } }, MS * .62);
     if (!touched && !still()) {
-      const t = tiles[i]; void t.offsetWidth; t.style.setProperty('--ms', (s.kind === 'mc' ? MS * 1.3 : MS) + 'ms'); t.classList.add('run');
-      timer = setTimeout(() => show((cur + 1) % m.deck.length), s.kind === 'mc' ? MS * 1.3 : MS);
+      const t = tiles[i]; void t.offsetWidth; t.style.setProperty('--ms', (s.kind === 'mc' ? MS * 1.72 : MS) + 'ms'); t.classList.add('run');
+      timer = setTimeout(() => show((cur + 1) % m.deck.length), s.kind === 'mc' ? MS * 1.72 : MS);
     }
   };
   tiles.forEach((t, i) => t.addEventListener('click', () => show(i, true)));
@@ -466,7 +488,7 @@ function liveDeck(sec, c){
   scr.cfg.kv = { pdf: new ArrayBuffer(8) };   // «файл PDF» для программы: страницы рисует заглушка pdf.js из готовых картинок
   sec.querySelector('.p2-film-scr').append(scr.box);
   const cells = [...sec.querySelectorAll('.p2-cell')], looks = [...sec.querySelectorAll('.p2-look')], film = sec.querySelector('.p2-film');
-  let cur = 0, look = 0, on = false, stop = null, timer = 0, lookTimer = 0, tCell = false, tLook = false;
+  let cur = 0, look = 0, on = false, stop = null, timer = 0, beat = 0, tCell = false, tLook = false;
   const thumbs = cells.map(b => b.querySelector('img'));
   // светлый слайд на белой странице — с тонкой серой рамкой
   const light = () => { const v = ['paper', 'signal'].includes(LOOKS[look].bg); scr.box.classList.toggle('light', v); film.classList.toggle('light', v); };
@@ -499,8 +521,16 @@ function liveDeck(sec, c){
     m.goto(i);
     light();
     if (!on) return;
-    if (GEN[s.kind]) stop = crowd(m, s, { n: 36, gap: [90, 260] });
-    if (!tCell && !still()) timer = setTimeout(function next(){ if (held()) { timer = setTimeout(next, 500); return; } go((cur + 1) % m.deck.length); }, s.kind === 'pdf' ? 3400 : 6400);
+    if (GEN[s.kind]) stop = crowd(m, s, { n: 36, seed: 5, gap: [90, 220] });
+    timer = setTimeout(tick, s.kind === 'pdf' ? 3200 : 6400);
+  };
+  // одна перемена за раз: два слайда, потом новое оформление на том же слайде, и дальше. Раньше слайды и оформление менялись
+  // двумя независимыми часами и накладывались — экран прыгал. Что посетитель выбрал сам, больше не меняется.
+  const tick = () => {
+    if (!on || still()) return;
+    if (held()) { timer = setTimeout(tick, 500); return; }
+    if (!tLook && (tCell || ++beat % 3 === 0)) { setLook((look + 1) % LOOKS.length); timer = setTimeout(tick, 3200); return; }
+    if (!tCell) go((cur + 1) % m.deck.length);
   };
   cells.forEach((b, i) => b.addEventListener('click', () => go(i, true)));
   looks.forEach((b, i) => b.addEventListener('click', () => setLook(i, true)));
@@ -508,11 +538,9 @@ function liveDeck(sec, c){
   soon(film, () => setLook(look));   // страницы первого оформления грузятся, когда блок рядом
   scr.loaded.then(() => {
     onScreen(film, v => {
-      on = v; clearInterval(lookTimer);
+      on = v;
       if (on) {
         go(cur);
-        // оформление меняется само, пока посетитель не выбрал свое
-        if (!still()) lookTimer = setInterval(() => { if (!tLook && !held()) setLook((look + 1) % LOOKS.length); }, 2600);
       } else { if (stop) stop(); clearTimeout(timer); }
     }, .3);
   });
@@ -536,7 +564,7 @@ function localHTML(t, c, tr){
   </section>`;
 }
 function liveLocal(sec, c){
-  const CLOUD = 'vsluh.kupdaria26.workers.dev';
+  const CLOUD = 'vsluh-online.layero.app';
   const m = new Meeting({ deck: c.deck.map(s => ({ ...s })) });
   // на ноутбуке — настоящий пульт ведущего (вкладка «Показ»), рядом — общий экран зала; кнопки пульта работают
   // на телефоне пульт целиком не прочитать: в ноутбуке крупно его левая колонка — что сейчас на экране зала и кнопки показа
@@ -546,7 +574,7 @@ function liveLocal(sec, c){
   sec.querySelector('.p2-lap-in').append(con.box);
   sec.querySelector('.p2-desk-scr').append(scr.box);
   const sw = sec.querySelector('.p2-net'), desk = sec.querySelector('.p2-desk');
-  let net = true, on = false, busy = false, touched = false, stop = null;
+  let net = true, on = false, touched = false, stop = null;
   // интернет выключили: адрес входа — сам ноутбук, на слайде входа два QR (сеть ноутбука и опрос); встреча идет дальше
   const setNet = (v, user) => {
     if (user) touched = true;
@@ -564,7 +592,7 @@ function liveLocal(sec, c){
   const follow = () => {
     if (stop) stop(); stop = null;
     const s = m.slide;
-    if (s && GEN[s.kind] && on) { if (!m.count(s)) m.online = Math.max(m.online, 24); stop = crowd(m, s, { n: 40, gap: [110, 320] }); }
+    if (s && GEN[s.kind] && on) { if (!m.count(s)) m.online = Math.max(m.online, 40); stop = crowd(m, s, { n: 40, gap: [110, 320] }); }
   };
   m.onControl = (b, was) => { if (m.current !== was || b.action === 'reset') follow(); };
   const ready = Promise.all([con.loaded, scr.loaded]).then(async () => {
@@ -573,29 +601,25 @@ function liveLocal(sec, c){
     if (tabBtn) tabBtn.click();
   });
   const idle = () => performance.now() - con.touched > 12000;   // посетитель сам жмет кнопки пульта — подсказка не мешает
-  const loop = async () => {
-    if (busy) return; busy = true;
+  const play = async live => {
     await ready;
-    while (on) {
-      m.responses = {}; m.online = 0; m.goto(0); follow();
-      if (!touched) setNet(true);
-      await wait(1600); if (!on) break;
-      if (!touched) setNet(false);
-      for (let k = 0; k < 9 && on; k++) { await wait(240); m.online += 1 + rnd(4); m.emit(); }
-      await wait(1200);
-      // курсор на пульте нажимает «Следующий →»: слайд меняется на общем экране
-      for (let step = 1; step < m.deck.length && on; step++) {
-        while (on && (held() || !idle())) await wait(500);
-        if (!on) break;
-        if (m.current < step) { await tap(con, '[data-a="next"]', { pause: 900 }); lift(con); }
-        await wait(step === m.deck.length - 1 ? 3600 : 7000);
-      }
-      while (on && (held() || !idle())) await wait(500);
-    }
-    busy = false;
+    if (!live()) return;
+    m.responses = {}; m.online = 0; m.goto(0); follow();
+    if (!touched) setNet(true);
+    await wait(1600); if (!live()) return;
+    if (!touched) setNet(false);
+    for (let k = 0; k < 9 && live(); k++) { await wait(240); m.online += 1 + rnd(4); m.emit(); }
+    await wait(1200);
+    // курсор на пульте один раз нажимает «Следующий →»: на общем экране открывается вопрос, зал отвечает. Сцена остается на итоге —
+    // дальше кнопки пульта жмет посетитель
+    while (live() && (held() || !idle())) await wait(500);
+    if (!live() || m.current > 0) return;
+    await tap(con, '[data-a="next"]', { pause: 900 });
+    await wait(400); lift(con);
   };
   if (still()) { ready.then(() => { setNet(false); m.online = 24; m.goto(1); on = true; follow(); }); return; }
-  onScreen(desk, v => { on = v; if (on) loop(); else if (stop) { stop(); stop = null; } }, .3);
+  onScreen(desk, v => { if (v) on = true; });
+  oncePerVisit(desk, play, () => { on = false; if (stop) { stop(); stop = null; } });
 }
 
 /* ================================================================
@@ -659,7 +683,7 @@ function liveHall(sec, t, c){
      B…C — зал отвечает, C…1 — итог. T — сколько секунд каждая часть идет сама. */
   const A = .16, B = .42, C = .8, T = [5.6, 1.5, 4.8, 4.2];
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  let P = 0, front = 0, issued = 0, slide = -1, ep = 0, extra = 7, lastVote = 0, raf = 0, last = 0, onAt = 0, prev = 0, short = false;
+  let P = 0, front = 0, issued = 0, slide = -1, ep = 0, extra = 7, lastVote = 0, raf = 0, last = 0, onAt = 0, prev = 0, short = false, rest = 0;
   // закрепленный путь сцены: span — сколько пикселей прокрутки она стоит на месте, px — сколько из них пройдено, sp — доля
   const geo = () => {
     const r = sec.getBoundingClientRect(), span = r.height - pin.offsetHeight;
@@ -668,7 +692,7 @@ function liveHall(sec, t, c){
   };
   const full = () => { if (short) { sec.style.height = ''; short = false; } };
   addEventListener('resize', full);
-  const restart = () => { ep++; P = 0; extra = 7; full(); };
+  const restart = () => { ep++; P = rest = 0; extra = 7; full(); };
   const advance = (dt, sp, now) => {
     if (sp > P) P = sp;                                  // прокрутка толкает сцену вперед
     if (now - onAt < 900 && P >= A) { P = A - 1e-4; return; }   // руки только что поднялись — сначала видно их
@@ -679,7 +703,7 @@ function liveHall(sec, t, c){
     } else if (P < B) P = Math.min(B, P + dt * (B - A) / T[1]);
     else if (P < C) P = Math.min(C, P + dt * (C - B) / T[2]);
     else if (P < 1) P = Math.min(1, P + dt * (1 - C) / T[3]);
-    else if (sp < A) restart();                          // досмотрели, а страница все еще в начале сцены — круг заново
+    else if (sp < A && (rest += dt) > 9) restart();      // досмотрели, а страница все еще в начале сцены — итог постоял, и круг заново
   };
   const show = (now, dt) => {
     const want = P < A ? 0 : 1;                          // слайд на экране: заголовок главы или вопрос

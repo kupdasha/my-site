@@ -1,5 +1,5 @@
 // Кейс «интерактивные презентации», новый вид (poll2): настоящий «Вслух» внутри страницы кейса.
-// Берет страницы программы из ../vsluh-online/public и собирает копию в img/vsluh/app:
+// Берет страницы программы из ../vsluh-online/public (версия — REV ниже) и собирает копию в img/vsluh/app:
 //   screen.html — экран зала (он же пульт ведущего: консоль в нем спрятана одним стилем), phone.html — страница участника; код программы не переписывается,
 //   меняются только адреса файлов и несколько строк запуска (список — PATCH ниже, каждая замена
 //   обязана сработать ровно один раз, иначе сборка падает: значит, программа изменилась).
@@ -12,11 +12,19 @@
 // Запуск: node исходники/poll2-build.mjs
 import fs from 'fs';
 import path from 'path';
+import os from 'os';
+import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SRC = path.resolve(HERE, '../../vsluh-online/public');
-const OUT = path.resolve(HERE, '../img/vsluh/app');
+// Программу параллельно правят в другом чате, поэтому берутся не ее рабочие файлы, а зафиксированная версия (коммит).
+// Обновить кейс до новой версии программы: поменять REV, поправить список замен, если сборка на них споткнется, и проверить все блоки.
+const REV = 'f9b0377';
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vsluh-'));
+execSync(`git archive ${REV} public | tar -x -C '${TMP}'`, { cwd: path.resolve(HERE, '../../vsluh-online') });
+const SRC = path.join(TMP, 'public');
+const DEST = path.resolve(HERE, '../img/vsluh/app');
+const OUT = DEST + '.new';   // собирается рядом и встает на место только целиком: сорвется сборка — прежняя копия цела
 const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const write = (f, s) => { const p = path.join(OUT, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
 // замена, которая обязана найтись ровно n раз
@@ -26,7 +34,64 @@ function swap(text, from, to, n = 1, name = '') {
   return parts.join(to);
 }
 
-const SHIM = `<script>
+/* Обновление на месте. Программа на каждый голос заново собирает весь слайд (innerHTML): у зала из 30 человек это несколько раз
+   в секунду, и все анимации появления проигрывались сначала — страница участника мигала и «нажимала» ответ снова и снова, шарики и карточки
+   на экране зала подпрыгивали (комментарий Даши 02.01). Здесь новая разметка сверяется со старой: что не изменилось, остается на месте,
+   новое добавляется (и появляется один раз), сдвинутое плавно доезжает. Слова облака и строки рейтинга узнаются по тексту. */
+const MORPH = `<script>
+(() => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const cls = e => (e.getAttribute('class') || '').split(/\\s+/).filter(c => c && c !== 'fresh' && c !== 'landed')[0] || '';
+  const same = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.nodeName === b.nodeName && a.id === b.id && cls(a) === cls(b)));
+  // у переставляемых строк есть имя: слово облака, вариант рейтинга, вопрос зала
+  const key = e => {
+    const p = e.parentElement; if (!p) return null;
+    if (p.classList.contains('cloud')) return e.textContent;
+    if (p.classList.contains('bars') && !e.hasAttribute('data-bar')) { const t = e.querySelector('.row span'); return t ? t.textContent.replace(/^\\d+\\. /, '') : null; }
+    if (p.classList.contains('qa-screen')) { const t = e.querySelector('div'); return t ? t.textContent.trim() : null; }
+    return null;
+  };
+  const attrs = (a, b) => {
+    for (const n of [...a.attributes]) if (!b.hasAttribute(n.name)) a.removeAttribute(n.name);
+    for (const n of [...b.attributes]) if (a.getAttribute(n.name) !== n.value) a.setAttribute(n.name, n.value);
+  };
+  const sync = (a, b) => {
+    const first = b.firstElementChild;
+    if (first && key(first) !== null && a.firstElementChild && key(a.firstElementChild) !== null) {
+      const have = new Map([...a.children].map(e => [key(e), e])), cloud = a.classList.contains('cloud');
+      [...b.children].forEach((n, i) => {
+        const k = key(n); let e = have.get(k);
+        if (e) { have.delete(k); attrs(e, n); sync(e, n); } else { e = n.cloneNode(true); a.append(e); }
+        if (!cloud) e.style.order = i;          // строки меняются местами без перестановки в разметке; слова облака остаются там, где появились
+      });
+      have.forEach(e => e.remove());
+      return;
+    }
+    const A = [...a.childNodes], B = [...b.childNodes];
+    B.forEach((n, i) => {
+      const o = A[i];
+      if (!o) a.append(n.cloneNode(true));
+      else if (!same(o, n)) o.replaceWith(n.cloneNode(true));
+      else if (o.nodeType === 1) { attrs(o, n); sync(o, n); }
+      else if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue;
+    });
+    A.slice(B.length).forEach(n => n.remove());
+  };
+  const MOVE = '.dot,.cloud > span,.qa-screen > .q,.bars > .res-bar:not([data-bar])', moving = new WeakMap();
+  window.__morph = (box, html) => {
+    const next = document.createElement('div'); next.innerHTML = html;
+    const was = calm.matches ? [] : [...box.querySelectorAll(MOVE)].map(e => [e, e.getBoundingClientRect()]);
+    sync(box, next);
+    was.forEach(([e]) => { const m = moving.get(e); if (m) m.cancel(); });
+    was.map(([e, r]) => { if (!e.isConnected) return null; const n = e.getBoundingClientRect(); return [e, r.left - n.left, r.top - n.top]; }).forEach(m => {
+      if (!m || Math.abs(m[1]) + Math.abs(m[2]) < 1) return;
+      moving.set(m[0], m[0].animate([{ translate: m[1] + 'px ' + m[2] + 'px' }, { translate: '0 0' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' }));
+    });
+  };
+})();
+</script>`;
+
+const SHIM = `${MORPH}<script>
 /* прослойка кейса: вместо сервера встреч — страница kupdasha.ru (poll2.js) */
 (() => {
   const fe = window.frameElement;
@@ -47,7 +112,11 @@ const SHIM = `<script>
   window.EventSource = class {
     constructor(url) { this.url = String(url); this.l = {}; this.readyState = 1; host && host.stream(fe, this); }
     addEventListener(t, fn) { (this.l[t] = this.l[t] || []).push(fn); }
-    emit(state) { const e = { data: JSON.stringify(state) }; (this.l.state || []).forEach(fn => { try { fn(e); } catch (err) { console.error(err); } }); }
+    emit(state) { const e = { data: JSON.stringify(state) }; (this.l.state || []).forEach(fn => { try { fn(e); } catch (err) { console.error(err); } });
+      // новый слайд на экране зала проявляется, а не перескакивает
+      if (cfg.kind === 'screen' && this.cur !== undefined && this.cur !== state.current && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        document.querySelectorAll('.screen h2,.screen .content').forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }));
+      this.cur = state.current; }
     close() { this.readyState = 2; host && host.unstream(fe, this); }
   };
   window.fetch = async (url, opt) => {
@@ -87,6 +156,23 @@ app = swap(app, 'const joinURL = () => `${pageProto()}//${hostBase()}/j/${code}`
   'const joinURL = () => (window.__VS && window.__VS.join) || `${pageProto()}//${hostBase()}/j/${code}`;', 1, 'ссылка в QR');
 app = swap(app, `if (mf) mf.src = '/#screen';`, `if (mf) { if (window.__VS && window.__VS.mirror) mf.srcdoc = window.__VS.mirror; else mf.src = '/#screen'; }`, 1, 'копия экрана в пульте');
 app = swap(app, '${location.host}/screen/${code}', '${(window.__VS && window.__VS.selfHost) || location.host}/screen/${code}', 3, 'адрес экрана зала');
+// слайд обновляется на месте, а не собирается заново на каждый голос и на каждого вошедшего (см. MORPH)
+app = swap(app, '    c.innerHTML = `<div class="lobby">', '    window.__morph(c, `<div class="lobby">', 1, 'слайд входа на месте');
+app = swap(app, `        </div>
+      </div>
+\`;
+    return;`, `        </div>
+      </div>
+\`);
+    return;`, 1, 'слайд входа на месте: конец');
+// строка наверху пульта: пересобиралась на каждый голос, и «встреча идет» мигала
+app = swap(app, '  info.innerHTML = `\n    <span class="pill live"', '  window.__morph(info, `\n    <span class="pill live"', 1, 'строка пульта на месте');
+app = swap(app, 'Открыть экран зала</button>`;', 'Открыть экран зала</button>`);', 1, 'строка пульта на месте, конец');
+app = swap(app, '    c.innerHTML = `<div class="waiting">\n      <div class="count">', '    window.__morph(c, `<div class="waiting">\n      <div class="count">', 1, 'ожидание на месте');
+app = swap(app, '<div style="font-size:15px">${reason}</div></div>`;', '<div style="font-size:15px">${reason}</div></div>`);', 1, 'ожидание на месте: конец');
+app = swap(app, `    c.innerHTML = html;
+    c.dataset.sig = sig;`, `    if (c.dataset.sig === sig) window.__morph(c, html); else c.innerHTML = html;
+    c.dataset.sig = sig;`, 1, 'результаты на месте');
 if (/^\s*import\s/m.test(app.replace(PDF_STUB, ''))) throw new Error('в app.js появился новый import: вшитый в страницу код его не найдет');
 
 /* ---------- шрифты: Golos Text — те же файлы, что у сайта ---------- */
@@ -109,11 +195,22 @@ html.p2n .screen:not(.pdf-full){padding:28px 28px 18px}
 html.p2n .screen.has-corner h2,html.p2n .screen.has-corner .content{padding-right:0}
 html.p2n .cloud{zoom:.6}`;
 
+// Движение на экране зала: шарик, квадратик и точка появляются один раз; проценты не подпрыгивают на каждый голос — растет сама полоса.
+// Шарики стоят на нижней линии и растут вверх: цифры и подписи под ними не сдвигаются. Адрес входа не рвется на дефисе.
+const CALM = `@keyframes p2Pop{from{opacity:0;scale:.3}60%{opacity:1;scale:1.14}to{scale:1}}
+.dot,.dot.fresh,.grid-cells i,.grid-cells i.fresh,.scatter .pt{animation:p2Pop .42s var(--ease-out)}
+.res-bar.landed .track,.res-bar.landed .pct,.pie-legend .landed,.metric b.tick{animation:none}
+.screen .viz-dots{align-items:stretch;padding-bottom:11vh}
+.screen .dot{width:clamp(18px,2.7vw,42px)}
+.lobby-url b{white-space:nowrap}
+.bars{display:flex;flex-direction:column}.bars > *{flex:none}
+body.screen-mode{transition:background-color .45s,color .45s}`;
+
 /* ---------- экран зала ---------- */
 let idx = read('index.html');
 idx = swap(idx, `if ('serviceWorker' in navigator) {`, `if (false) {`, 1, 'офлайн-помощник в index');
 idx = swap(idx, `<link rel="stylesheet" href="/vendor/fonts.css">`, `<style>${inl(fontsCSS('fonts.css'), 'style')}</style>`);
-idx = swap(idx, `<link rel="stylesheet" href="/style.css">`, `<style>${inl(read('style.css'), 'style')}</style>\n<style>${NARROW}</style>\n<style id="p2-no-console">#app{display:none!important}</style>\n<style>html,body{overflow:hidden}</style>`);
+idx = swap(idx, `<link rel="stylesheet" href="/style.css">`, `<style>${inl(read('style.css'), 'style')}</style>\n<style>${NARROW}\n${CALM}</style>\n<style id="p2-no-console">#app{display:none!important}</style>\n<style>html,body{overflow:hidden}</style>`);
 idx = swap(idx, `<script src="/vendor/qrcode.js"></script>`, `<script>${inl(read('vendor/qrcode.js'), 'script')}</script>`);
 idx = swap(idx, `<script type="module" src="/app.js"></script>`, `<script type="module">${inl(app, 'script')}</script>`);
 idx = swap(idx, `<meta charset="utf-8">`, `<meta charset="utf-8">\n<!--BASE-->\n${SHIM}`);
@@ -124,7 +221,15 @@ write('screen.html', idx);
 let ph = read('p.html');
 ph = swap(ph, `const code = location.pathname.split('/')[2];`, `const code = (window.__VS && window.__VS.code) || location.pathname.split('/')[2];`, 1, 'код встречи');
 ph = swap(ph, `if ('serviceWorker' in navigator) {`, `if (false) {`, 1, 'офлайн-помощник участника');
+// ответ обновляется на месте: нажатый вариант и галочка «ответ принят» проигрываются один раз, а не на каждый голос зала (см. MORPH)
+ph = swap(ph, `    main.innerHTML = html;
+    wire(s, slide);`, `    if (main.dataset.id === slide.id && slide.kind !== 'grid2x2') window.__morph(main, html); else main.innerHTML = html;
+    main.dataset.id = slide.id;
+    wire(s, slide);`, 1, 'ответ на месте');
+// вопрос не слипается с вариантами ответа (в программе между ними 4 px) и с маркой над ним
+const AIR = `h1{margin-bottom:16px}h1:has(+ .sub){margin-bottom:8px}.wrap{padding-top:76px}`;
 ph = swap(ph, `<link rel="stylesheet" href="/vendor/fonts-ui.css">`, `<style>${inl(fontsCSS('fonts-ui.css'), 'style')}</style>\n<style>html{scrollbar-width:none}::-webkit-scrollbar{display:none}</style>`);
+ph = swap(ph, `</style>\n</head>`, `</style>\n<style>${AIR}</style>\n</head>`, 1, 'отступы вопроса');
 ph = swap(ph, `<meta charset="utf-8">`, `<meta charset="utf-8">\n<!--BASE-->\n${SHIM}`);
 write('phone.html', ph);
 
@@ -147,4 +252,6 @@ for (const k of Object.keys(KINDS)) art[k] = { name: KINDS[k].short, art: (ART[k
 write('art.json', JSON.stringify(art));
 
 const size = d => fs.readdirSync(d, { withFileTypes: true }).reduce((a, e) => a + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
-console.log('собрано в', OUT, Math.round(size(OUT) / 1024) + ' КБ');
+const kb = size(OUT);
+fs.rmSync(DEST, { recursive: true, force: true }); fs.renameSync(OUT, DEST); fs.rmSync(TMP, { recursive: true, force: true });
+console.log('собрано в', DEST, Math.round(kb / 1024) + ' КБ');
